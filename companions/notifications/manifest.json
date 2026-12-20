@@ -5,7 +5,7 @@
   "version": "0.10.0",
   "author": "Michael Klund",
   "license": "GPL-3.0-only",
-  "description": "Omarchy's notification daemon, with its cards on a panel that grows out of Liminal's corner. Omarchy's own look wherever the frame is not showing.",
+  "description": "Omarchy's notification daemon, with its cards on a panel that grows out of the top right corner of Liminal's frame. Omarchy's own look wherever the frame is not showing.",
   "kinds": [
     "service"
   ],

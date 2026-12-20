@@ -230,7 +230,7 @@ check "the shell is handed the colour, opaque" "$(token background) $(token alph
 check "with dark text on it" "$(status .light)" "true"
 check "no blur is asked of Hyprland for a solid colour" "$(tail -n1 "$work/hyprctl.log")" "off"
 shot 2-custom-solid
-check "a colour that is not one is refused" "$(call liminal setColor 'red; id')" "not a colour; six hex digits, like #dedacf"
+check "a colour that is not one is refused" "$(call liminal setColor 'red; id')" "not a color; three or six hex digits, like #dedacf"
 check "and changes nothing" "$(call liminal color)" "#dedacf"
 
 # Glass, and how see-through.
@@ -264,8 +264,8 @@ check "the favourites, in order" "$(call liminal favorites | jq -c .)" '[{"color
 check "the menu has a row for each" "$(menu_rows '[to_entries[] | select(.key | test("favorite-")) | .value.label] | join(" | ")')" "#dedacf, glass 80% | #17212b, glass 55% | #3a5f4a"
 check "and the colour and opacity in use on their rows" "$(menu_rows '."appearance.liminal.custom.enter".label + " | " + ."appearance.liminal.custom.opacity".label')" "Enter Color (#3a5f4a) | Glass Opacity (55%)"
 check "using the first brings its look back" "$(call liminal useFavorite 0; settle; token background; token alpha; call liminal favorite)" $'ok\n#dedacf\n0.8\n0'
-check "a favourite that is not there" "$(call liminal useFavorite 9)" "no such favourite"
-check "nor is one named by anything but a number" "$(call liminal useFavorite '0; id')" "no such favourite"
+check "a favourite that is not there" "$(call liminal useFavorite 9)" "no such favorite"
+check "nor is one named by anything but a number" "$(call liminal useFavorite '0; id')" "no such favorite"
 
 # The prompts behind the menu rows, answered by the stand-ins.
 # With a line of chatter before it, as a later hyprpicker might print.

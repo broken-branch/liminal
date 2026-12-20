@@ -1,0 +1,7 @@
+# Pictures and logs the tests write when given a folder inside the repo
+/tests/out/
+*.log
+*.orig
+*.rej
+*~
+.*.swp

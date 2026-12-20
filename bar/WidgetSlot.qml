@@ -4,7 +4,8 @@
 // (a component from the shell's bar-widget registry, a custom QML or command
 // module, or one of the frame's own) and hands it what the built-in bar hands
 // a widget: the bar, its id, its settings and the edge its section grows from
-// (shell/plugins/bar/Bar.qml's WidgetHost). A widget that hides itself, as the
+// (shell/plugins/bar/Bar.qml's WidgetHost, Omarchy 4.6.1, MIT: see
+// LICENSE.omarchy, which this is adapted from). A widget that hides itself, as the
 // camera does until a camera is in use, takes no room; it grows in and out
 // with the frame's motion. On a top bar a widget is as tall as the bar's row
 // and as wide as it asks; on a left bar, as wide as the column and as tall as

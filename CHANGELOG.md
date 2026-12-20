@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.10.0
+
+The first public release.
+
+- The frame around every screen, with Omarchy's bar widgets on its top or
+  left edge, hover popouts, and panels that drop out of the bar.
+- Solid, light glass and dark glass, following the active theme, with text
+  kept readable on each. Solid on Battery.
+- Custom: a frame color of your own, solid or as glass at an opacity you
+  choose, picked from the screen or typed in, with up to twelve favorites.
+- The on-screen display, notifications, menu, dock, lock screen, emoji
+  picker, reminder prompt and clipboard manager drawn as part of the frame,
+  by eight companion plugins that are installed and removed with it.
+- Windows flush to the frame.
+- A notification the first time it becomes the bar, with the command that
+  undoes it, and one when it runs on an Omarchy release other than the one
+  its companions were copied from.

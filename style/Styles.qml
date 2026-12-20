@@ -460,7 +460,7 @@ Item {
     // (style/MenuEntry.js), and the rows in the menu are then out of date.
     onExited: function(exitCode) {
       if (exitCode === 3)
-        console.warn("liminal: " + root.menuPath + " has a liminal:begin line with no liminal:end line after it; the file was left as it is. Delete Liminal's rows from it and they are written again.")
+        console.warn("liminal: " + root.menuPath + " has one of the liminal:begin and liminal:end lines without the other; the file was left as it is. Delete what is left of Liminal's rows from it and they are written again.")
       else if (exitCode === 4)
         console.warn("liminal: " + root.menuPath + " has no opening brace; Liminal's menu rows were not added")
     }
@@ -548,7 +548,7 @@ Item {
 
     // Sets it and switches to Custom. "#abc", "aabbcc" and "#aabbcc" all do.
     function setColor(value: string): string {
-      return root.setCustomColor(value) ? root.custom.color : "not a colour; six hex digits, like #dedacf"
+      return root.setCustomColor(value) ? root.custom.color : "not a color; three or six hex digits, like #dedacf"
     }
 
     // Whether the custom colour is glass: "on" or "off".
@@ -601,7 +601,7 @@ Item {
     }
 
     function useFavorite(index: string): string {
-      return root.useFavorite(Custom.parseIndex(index)) ? "ok" : "no such favourite"
+      return root.useFavorite(Custom.parseIndex(index)) ? "ok" : "no such favorite"
     }
 
     // Keeps the custom look on screen as a favourite.
@@ -613,7 +613,7 @@ Item {
     }
 
     function removeFavorite(index: string): string {
-      return root.removeFavorite(Custom.parseIndex(index)) ? "ok" : "no such favourite"
+      return root.removeFavorite(Custom.parseIndex(index)) ? "ok" : "no such favorite"
     }
 
     function removeFavoriteMenu(): string {

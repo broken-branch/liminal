@@ -156,9 +156,11 @@ function run(file, blockText) {
   check(lstatSync(link).isSymbolicLink() && readFileSync(target, "utf8") === "{\n}\n", "and cleaned through the link")
 
   // The user's file, tidied: a begin marker whose end marker is gone could
-  // have anything of theirs below it, so nothing is cut and nothing written.
+  // have anything of theirs below it, and an end marker alone says nothing
+  // about where the rows above it start, so nothing is cut or written.
   for (const [what, broken] of [
     ["an end marker deleted", '{\n  ' + Menu.BEGIN + '\n  "appearance.liminal": { "label": "Liminal" },\n  "tools.mine": { "label": "Mine" },\n}\n'],
+    ["a begin marker deleted", '{\n  "appearance.liminal": { "label": "Liminal" },\n  ' + Menu.END + '\n  "tools.mine": { "label": "Mine" },\n}\n'],
     ["the markers swapped", '{\n  ' + Menu.END + '\n  "tools.mine": { "label": "Mine" },\n  ' + Menu.BEGIN + '\n  "tools.other": { "label": "Other" },\n}\n']
   ]) {
     const file = join(work, "unpaired.jsonc")

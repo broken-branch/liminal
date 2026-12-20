@@ -91,8 +91,9 @@ function block(labels, favorites) {
 // opening brace); without one it only removes. The file is rewritten in
 // place, so a symlinked one stays a symlink, and only when its content would
 // change. It is the user's file, so when in doubt it is left as it is: a
-// begin marker with no end marker after it (exit 3) could mean anything
-// below is theirs, and a file with no opening brace (exit 4) is not a menu.
+// begin marker with no end marker after it, or an end marker with no begin
+// marker before it (exit 3), could mean any row near it is theirs, and a
+// file with no opening brace (exit 4) is not a menu.
 var SCRIPT = [
   'file="$1"',
   'export LIMINAL_BLOCK="${2:-}"',
@@ -100,10 +101,11 @@ var SCRIPT = [
   '  [[ -n $LIMINAL_BLOCK ]] || exit 0',
   '  mkdir -p "${file%/*}" && printf "{\\n}\\n" >"$file" || exit 1',
   'fi',
-  '[[ -n $LIMINAL_BLOCK ]] || grep -qF "' + BEGIN + '" "$file" || exit 0',
+  '[[ -n $LIMINAL_BLOCK ]] || grep -qF -e "' + BEGIN + '" -e "' + END + '" "$file" || exit 0',
   'tmp=$(mktemp) || exit 1',
   "awk '",
   '  BEGIN { block = ENVIRON["LIMINAL_BLOCK"] }',
+  '  !skip && !index($0, "' + BEGIN + '") && index($0, "' + END + '") { stray = 1 }',
   '  !skip && index($0, "' + BEGIN + '") { skip = 1 }',
   '  skip { if (index($0, "' + END + '")) skip = 0; next }',
   '  !done && block != "" && $0 !~ /^[[:space:]]*\\/\\// && (at = index($0, "{")) {',
@@ -112,7 +114,7 @@ var SCRIPT = [
   '    done = 1; next',
   '  }',
   '  { print }',
-  '  END { if (skip) exit 3; if (block != "" && !done) exit 4 }',
+  '  END { if (skip || stray) exit 3; if (block != "" && !done) exit 4 }',
   "' \"$file\" >\"$tmp\"",
   'status=$?',
   'if (( status == 0 )); then cmp -s "$tmp" "$file" || cat "$tmp" >"$file" || status=1; fi',

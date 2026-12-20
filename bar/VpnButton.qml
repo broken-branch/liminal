@@ -84,7 +84,7 @@ BarWidget {
     // The shell's palette has no green or yellow of its own.
     activeColor: root.connecting ? "#fbc02d" : "#4caf50"
     dimmed: !root.connecting && !root.connected
-    tooltipText: root.connecting ? strings.t("vpn.connecting", "VPN connecting")
+    tooltipText: root.connecting ? strings.t("vpn.connecting")
       : root.connected ? strings.t("vpn.on").arg(root.links.join(", ")) : strings.t("vpn.off")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) {

@@ -14,8 +14,12 @@ QtObject {
   // barConfig.liminal, or nothing.
   property var source: ({})
 
+  // A number, or a string holding one. Anything else (null, true, "") would
+  // turn into 0 or 1 if asked to, so it is the default instead.
   function number(key, fallback, min, max) {
-    var value = source ? Number(source[key]) : NaN
+    var raw = source ? source[key] : undefined
+    if (typeof raw !== "number" && !(typeof raw === "string" && raw.trim() !== "")) return fallback
+    var value = Number(raw)
     if (!isFinite(value)) return fallback
     return Math.max(min, Math.min(max, value))
   }

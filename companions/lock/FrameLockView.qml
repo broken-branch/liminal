@@ -36,7 +36,9 @@ Item {
   readonly property var frameSettings: barConfig.liminal && typeof barConfig.liminal === "object" ? barConfig.liminal : ({})
 
   function setting(key, fallback, min, max) {
-    var value = Number(frameSettings[key])
+    var raw = frameSettings[key]
+    if (typeof raw !== "number" && !(typeof raw === "string" && raw.trim() !== "")) return fallback
+    var value = Number(raw)
     return isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback
   }
 

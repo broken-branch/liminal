@@ -34,7 +34,7 @@ Item {
 
   // Widgets that stand alone in a group of their own, as Caelestia's logo,
   // workspaces, clock and power button do.
-  readonly property var soloIds: ["omarchy.menu", "omarchy.workspaces", "omarchy.clock", "omarchy.power"]
+  readonly property var soloIds: ["omarchy.menu", "io.github.broken-branch.liminal.menu", "omarchy.workspaces", "omarchy.clock", "omarchy.power"]
   readonly property var layout: buildLayout(api ? api.layoutConfig : null, config.vpn, config.camera)
   readonly property bool horizontal: config.horizontal
   // Room at a group's two ends, and between one group and the next. Tighter

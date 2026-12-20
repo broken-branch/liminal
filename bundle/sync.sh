@@ -235,15 +235,23 @@ heal() {
   done
 }
 
-# Liminal's settings out of shell.json. The file is rewritten in place, so a
-# symlinked one stays a symlink.
+# Liminal's settings out of shell.json, written the way Omarchy's own
+# commands write it (omarchy-shell-config): to a file beside it that then
+# takes its place, so the shell never reads half of one, and where a symlink
+# points, so a symlinked one stays a symlink.
 forget() {
-  local config="$1" tmp
+  local config="$1" target tmp
   [[ -f $config ]] || return 0
   jq -e --arg key "$settings_key" '(.bar | type) == "object" and (.bar | has($key))' "$config" >/dev/null 2>&1 || return 0
-  tmp=$(mktemp) || return 0
-  jq --arg key "$settings_key" 'del(.bar[$key])' "$config" >"$tmp" && [[ -s $tmp ]] && cat "$tmp" >"$config"
-  rm -f -- "$tmp"
+  target=$(readlink -f -- "$config" 2>/dev/null) || target=""
+  [[ -n $target && -w ${target%/*} ]] || target="$config"
+  tmp=$(mktemp "$target.XXXXXX") || return 0
+  if jq --arg key "$settings_key" 'del(.bar[$key])' "$config" >"$tmp" && [[ -s $tmp ]]; then
+    chmod --reference="$target" "$tmp" 2>/dev/null
+    mv -f -- "$tmp" "$target"
+  else
+    rm -f -- "$tmp"
+  fi
 }
 
 leave() {

@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install lua and jq
+        run: sudo apt-get update && sudo apt-get install -y lua5.4 jq
+      - name: Manifests are valid JSON with one version
+        run: |
+          jq -e . manifest.json companions/*/manifest.json >/dev/null
+          test "$(jq -r .version manifest.json companions/*/manifest.json | sort -u | wc -l)" = 1
+      - name: Text contrast on every palette
+        run: node tests/palette.test.mjs
+      - name: Settings, menu rows and Hyprland Lua
+        run: node tests/logic.test.mjs
+      - name: Installing and removing the companions
+        run: tests/sync.test.sh

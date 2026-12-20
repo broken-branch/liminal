@@ -1,16 +1,14 @@
 # Liminal
 
-A seamless frame around the screen for the Omarchy shell, in three styles.
-The bar sits on the frame's top edge, controls slide out of it when you hover,
-and the whole thing is **solid**, **light glass** or **dark glass**. The
-colours come from whatever theme is active, and the text colour is picked so
-it stays readable on each. A fourth choice, **Custom**, is a colour of your
-own in place of the theme's, solid or as glass as see-through as you like,
-with the ones you like kept as favourites.
+A seamless frame around the screen for the Omarchy shell. The bar sits on the
+frame's top edge, controls slide out of it when you hover, and the whole
+thing is **solid**, **light glass**, **dark glass** or a **color of your
+own**. The colors come from whatever theme is active, and the text color is
+picked so it stays readable on each. Custom is a color you choose in place of
+the theme's, solid or as glass as see-through as you like, with the ones you
+like kept as favorites.
 
-![Liminal on Stormlight in its three styles, then on Tokyo Night, Catppuccin, Gruvbox and Rose Pine](preview.webp)
-
-The clip at a larger size is [media/liminal-styles.mp4](media/liminal-styles.mp4).
+![Liminal in light glass on the Rainy Glass theme, with the calendar dropped out of the bar and the dock on the bottom edge](preview.png)
 
 One install, and all of it comes together:
 
@@ -28,18 +26,22 @@ One install, and all of it comes together:
   lock screen is a card inside the frame. The emoji picker, the clipboard
   manager, the reminder prompt and the dock's grid of apps slide up out of the
   bottom edge the way the menu does. What they hold and do is Omarchy's.
-- **Three styles**, picked from the Omarchy menu, with an option to fall back
-  to solid on battery. Password prompts and tooltips take the same colours.
+- **Three styles and a color of your own**, picked from the Omarchy menu,
+  with an option to fall back to solid on battery. Password prompts and
+  tooltips take the same colors.
 - **Windows flush to the frame.** No window gaps, borders or rounded corners
   while the frame is up, so the frame is the only edge on the screen. Floating
   windows keep their border, since it is all that sets them apart.
 
-It goes with the
-[Stormlight theme](https://github.com/broken-branch/omarchy-stormlight-theme),
-which the styles were tuned on and the preview shows. Liminal works with any
-theme; Stormlight is installed on its own.
+![A hover popout, a panel, a notification, the on-screen display, the menu, two windows flush to the frame, then light glass, dark glass and two custom colors, then Tokyo Night and Rose Pine](preview.gif)
+
+Liminal works with any theme. The preview shows it on
+[Rainy Glass](https://github.com/broken-branch/omarchy-rainy-glass-theme),
+then on Omarchy's Tokyo Night and Rose Pine.
 
 ## Install
+
+Needs Omarchy 4.6 or later.
 
 ```bash
 omarchy plugin add https://github.com/broken-branch/liminal --enable
@@ -56,41 +58,52 @@ so in a notification, with the command that undoes it:
 - Hyprland's window gaps, borders and rounding go to zero. See
   [Windows flush to the frame](#windows-flush-to-the-frame).
 
+## Update
+
+```bash
+omarchy plugin update io.github.broken-branch.liminal
+omarchy restart shell
+```
+
+The restart is needed because a running shell keeps the code it has already
+loaded from a plugin's folder. Liminal reminds you with a notification when
+it finds it has been updated.
+
 ## Use
 
 Open the Omarchy menu and go to **Appearance > Liminal**. Pick Solid, Light
 Glass or Dark Glass; the current one has a check mark. The change is immediate
 and is remembered.
 
-**Custom**, in the same menu, is the frame in a colour you choose rather than
+**Custom**, in the same menu, is the frame in a color you choose rather than
 the theme's:
 
-- **Use Custom Color** switches to it. Until you have chosen a colour it is
-  the theme's own bar colour.
-- **Pick Color from Screen** takes the colour of whatever you click on.
+- **Use Custom Color** switches to it. Until you have chosen a color it is
+  the theme's own bar color.
+- **Pick Color from Screen** takes the color of whatever you click on.
   Escape cancels.
 - **Enter Color** takes one typed in, as `#dedacf`, `dedacf` or `#ddc`. The
-  row shows the colour in use.
+  row shows the color in use.
 - **Glass** makes it see-through, blurred like the two glass styles, and
   **Glass Opacity** sets how much, from 40% to 90%. Lower is more
   see-through.
-- **Save as Favorite** keeps the colour on screen, with its glass and opacity
-  if it is glass. Each favourite gets a row of its own under it, and picking
+- **Save as Favorite** keeps the color on screen, with its glass and opacity
+  if it is glass. Each favorite gets a row of its own under it, and picking
   one puts it back. **Remove Favorite** takes one off the list. There is room
   for twelve.
 
-The text on a custom colour is chosen the same way as on a theme's: dark or
-light, whichever reads better. Your colour is never changed while it is solid.
-As glass it has to stay readable over whatever is behind it, so a colour that
+The text on a custom color is chosen the same way as on a theme's: dark or
+light, whichever reads better. Your color is never changed while it is solid.
+As glass it has to stay readable over whatever is behind it, so a color that
 cannot manage that at the opacity you asked for is drawn thicker than you
-asked; [How the colours are chosen](#how-the-colours-are-chosen) has the
-order. Changing the theme leaves a custom colour as it is. The theme's accent
-colours are still used on it.
+asked; [How the colors are chosen](docs/colors-and-glass.md#how-the-colors-are-chosen) has the
+order. Changing the theme leaves a custom color as it is. The theme's accent
+colors are still used on it.
 
 **Solid on Battery**, in the same menu, shows solid whenever the laptop is
 unplugged and goes back to your glass style when it is plugged in again. A
-custom colour that is glass stays your colour and is drawn solid. It is
-off by default. [What glass costs](#what-glass-costs) has the numbers behind
+custom color that is glass stays your color and is drawn solid. It is
+off by default. [What glass costs](docs/colors-and-glass.md#what-glass-costs) has the numbers behind
 it.
 
 From a terminal or a keybinding:
@@ -99,22 +112,22 @@ From a terminal or a keybinding:
 | --- | --- |
 | `omarchy-shell liminal get` | Prints the style: `solid`, `light-glass`, `dark-glass` or `custom` |
 | `omarchy-shell liminal set <style>` | Switches to it |
-| `omarchy-shell liminal cycle` | Switches to the next one. Custom is in the round once it has a colour |
+| `omarchy-shell liminal cycle` | Switches to the next one. Custom is in the round once it has a color |
 | `omarchy-shell liminal menu` | Opens the choices as a prompt |
-| `omarchy-shell liminal color` | Prints the custom colour, or nothing before one is chosen |
+| `omarchy-shell liminal color` | Prints the custom color, or nothing before one is chosen |
 | `omarchy-shell liminal setColor <hex>` | Sets it and switches to Custom |
 | `omarchy-shell liminal glass` | Prints `on` or `off` for custom glass |
 | `omarchy-shell liminal setGlass on\|off\|toggle` | Changes it |
 | `omarchy-shell liminal opacity` | Prints the custom glass opacity asked for, `0.35` to `1` |
 | `omarchy-shell liminal setOpacity <value>` | Sets it, as `60`, `60%` or `0.6`, and turns glass on |
-| `omarchy-shell liminal favorites` | Prints the favourites, as JSON |
-| `omarchy-shell liminal favorite` | Prints the place of the favourite in use, from 0, or `-1` |
-| `omarchy-shell liminal useFavorite <n>` | Switches to that favourite |
-| `omarchy-shell liminal saveFavorite` | Keeps the custom look in use as a favourite |
-| `omarchy-shell liminal removeFavorite <n>` | Takes that favourite off the list |
+| `omarchy-shell liminal favorites` | Prints the favorites, as JSON |
+| `omarchy-shell liminal favorite` | Prints the place of the favorite in use, from 0, or `-1` |
+| `omarchy-shell liminal useFavorite <n>` | Switches to that favorite |
+| `omarchy-shell liminal saveFavorite` | Keeps the custom look in use as a favorite |
+| `omarchy-shell liminal removeFavorite <n>` | Takes that favorite off the list |
 | `omarchy-shell liminal battery` | Prints `on` or `off` for Solid on Battery |
 | `omarchy-shell liminal setBattery on\|off\|toggle` | Changes it |
-| `omarchy-shell liminal status` | Prints the colours, opacities and contrast in use, as JSON |
+| `omarchy-shell liminal status` | Prints the colors, opacities and contrast in use, as JSON |
 
 A keybinding, in `~/.config/hypr/bindings.lua`:
 
@@ -142,7 +155,7 @@ them. The frame adds three things of its own:
   toggles the VPN: the `vpnToggle` command from the settings below if you set
   one, otherwise NordVPN, Tailscale or the first NetworkManager VPN, whichever
   is installed. Right click opens the network panel.
-- **Camera in use** (`liminal.camera`). A camera in the alert colour while any
+- **Camera in use** (`liminal.camera`). A camera in the alert color while any
   program has a camera open.
 - **Battery percentage** beside the power widget.
 
@@ -150,8 +163,9 @@ Both widgets are placed automatically; name `liminal.vpn` or `liminal.camera`
 in `bar.layout` to place them yourself, or turn them off in the settings.
 
 Not carried over from Omarchy's bar: dragging widgets along the bar or off it,
-dragging the bar to another edge, and the bar's Clear, Glassy and Opaque
-backgrounds (the style replaces them). A fullscreen window folds the frame
+dragging the bar to another edge, `omarchy bar position` (the frame's bar is
+on the top or the left edge; set `edge` in the settings below), and the bar's
+Clear, Glassy and Opaque backgrounds (the style replaces them). A fullscreen window folds the frame
 away; a maximized one keeps it.
 
 Omarchy's hide-the-bar toggle (`omarchy toggle bar`, Super + Shift + Space)
@@ -168,22 +182,22 @@ are optional:
 "bar": { "id": "io.github.broken-branch.liminal", "liminal": { "edge": "left", "thickness": 10 } }
 ```
 
-| Key | Default | |
+| Key | Default | Meaning |
 | --- | --- | --- |
 | `style` | "solid" | `"solid"`, `"light-glass"`, `"dark-glass"` or `"custom"`. The menu sets it |
 | `custom` | none | The Custom style's look: `{ "color": "#dedacf", "glass": true, "opacity": 0.7 }`. `glass` and `opacity` are optional. The menu sets it |
-| `favorites` | none | Custom looks kept as favourites: a list of the same, up to twelve. The menu sets it |
+| `favorites` | none | Custom looks kept as favorites: a list of the same, up to twelve. The menu sets it |
 | `solidOnBattery` | false | Solid while on battery. The menu sets it |
 | `edge` | "top" | The edge the bar is on: `"top"` or `"left"` |
-| `thickness` | 10 | Frame width on the edges the bar is not on |
-| `rounding` | 25 | Radius of the frame's inner corners |
-| `smoothing` | 20 | Blend radius where a popout meets the frame |
-| `barInnerHeight` | 22 | A top bar's content height; the bar adds 2 px above and below |
-| `barInnerWidth` | 40 | A left bar's content width; the bar adds padding either side |
+| `thickness` | 10 | Frame width on the edges the bar is not on, 1 to 64 |
+| `rounding` | 25 | Radius of the frame's inner corners, 0 to 200 |
+| `smoothing` | 20 | Blend radius where a popout meets the frame, 1 to 100 |
+| `barInnerHeight` | 22 | A top bar's content height, 16 to 200; the bar adds 2 px above and below |
+| `barInnerWidth` | 40 | A left bar's content width, 16 to 200; the bar adds padding either side |
 | `popoutRounding` | 28 | Popout corner radius |
-| `deformScale` | 1 | How far a moving popout stretches; 0 for none |
+| `deformScale` | 1 | How far a moving popout stretches, 0 to 10; 0 for none |
 | `shadow` | true | Soft shadow under the frame |
-| `lockBackground` | "solid" | Behind the lock screen's card: `"solid"`, the theme's background colour; `"screen"`, the screen as it was, blurred; `"wallpaper"`, the wallpaper, blurred |
+| `lockBackground` | "solid" | Behind the lock screen's card: `"solid"`, the theme's background color; `"screen"`, the screen as it was, blurred; `"wallpaper"`, the wallpaper, blurred |
 | `companions` | true | Draw the on-screen display, notifications, menu, dock, lock screen, emoji picker, reminder prompt and clipboard manager inside the frame. `false` hands them all back to Omarchy; a list keeps only those named, from `osd`, `notifications`, `menu`, `dock`, `lock`, `emojis`, `reminders` and `clipboard`, so one without `"lock"` leaves the lock screen Omarchy's |
 | `flushWindows` | true | No window gaps, borders or rounding while the frame is up, except on floating windows. `false` leaves Hyprland's own |
 | `vpn` | true | Show the VPN button |
@@ -208,18 +222,6 @@ own config sets both to 0, they have none.
 To keep your own gaps, borders and corners, set `"flushWindows": false` under
 `bar.liminal`. While it is on, `omarchy hyprland window gaps toggle` and
 `omarchy hyprland corners` change your config but show no effect.
-
-## The Stormlight theme
-
-Liminal takes its colours from whatever theme is in use. The one it was made
-alongside is
-[Stormlight](https://github.com/broken-branch/omarchy-stormlight-theme):
-storm-cloud blues with an animated background. It is a theme of its own,
-installed the way any Omarchy theme is:
-
-```bash
-omarchy theme install https://github.com/broken-branch/omarchy-stormlight-theme
-```
 
 ## What is unusual about this plugin
 
@@ -257,16 +259,19 @@ Said plainly, for anyone deciding whether to install or list it:
   [What it changes](#what-it-changes) and all undone on removal: Hyprland's
   blur and window gaps at run time, a marked block in your menu extension
   file, and the shell's record of the eight companions.
-- **It runs commands.** For its own work: `bash`, `jq`, `awk`, `diff`, `cp`,
-  `rm`, `mktemp`, `cmp`, `hyprctl`, `setpriv`, `omarchy-shell`,
-  `omarchy-notification-send` and `omarchy-menu-select`, with arguments it
-  builds itself. For the bar: `ip` to see VPN links, and `nmcli` or your VPN
-  client's own command when you click the VPN button. For the camera mark:
+- **It runs commands.** For its own work: `bash`, `jq`, `awk`, `grep`, `diff`,
+  `cp`, `rm`, `mkdir`, `mktemp`, `cmp`, `cat`, `sleep`, `hyprctl`,
+  `hyprpicker`, `setpriv`, `omarchy-shell`, `omarchy-version`,
+  `omarchy-notification-send`, `omarchy-menu-select` and
+  `omarchy-menu-input`, with arguments it builds itself. For the bar: `ip` to see VPN links, `nmcli connection show` to
+  see a VPN that is connecting, and `nmcli` or your VPN client's own command
+  when you click the VPN button. For the camera mark:
   `find` over `/proc/*/fd` to see whether any of your programs has a
   `/dev/video*` device open, and `pw-dump` and `inotifywait` where they are
   installed. And whatever command you write yourself into `vpnToggle` or a
-  command widget. The companions run what Omarchy's own plugins run. Nothing
-  runs as root.
+  command widget. The companions run what Omarchy's own plugins run,
+  and the lock screen reads `/proc` and `df` every five seconds for the
+  figures on its card. Nothing runs as root.
 
 ## Why the companions are plugins of their own
 
@@ -290,182 +295,9 @@ They are switched off again, and Omarchy's own come back, when Liminal stops
 being the bar. If another plugin of yours already stands in for one of the
 eight built-ins, Liminal leaves that one alone, and a built-in you have
 switched off yourself stays off. The menu companion puts a menu button on the
-bar, as Omarchy's own menu does.
-
-## How the colours are chosen
-
-Liminal reads four colours from the active theme (background, foreground,
-accent, urgent) and the bar colour the theme names, if it names one. It reads
-them again whenever the theme changes.
-
-| Style | Surface colour | Text |
-| --- | --- | --- |
-| Solid | The theme's bar colour, or its background | Dark or light, whichever contrasts more |
-| Light glass | The lightest of the theme's bar, background and foreground, lightened if needed | Dark |
-| Dark glass | The darkest of the three, darkened if needed | Light |
-| Custom | The colour you chose | Dark or light, whichever contrasts more |
-
-Glass lets the desktop show through, so text has to stay readable over
-whatever is behind it. Liminal works out the contrast against the worst case (a
-bright backdrop behind dark glass, a black one behind light glass) and keeps
-text at 4.5:1 or better, the WCAG AA level for body text. When a theme's
-colours fall short it adjusts, in this order, and stops as soon as the text is
-readable:
-
-1. Makes the text lighter or darker.
-2. Thickens the glass, up to 0.92 opacity.
-3. Moves the tint further towards dark or light.
-4. Uses pure black or white text.
-
-A custom colour is yours, so the order is different: after the first step
-the text goes straight to pure black or white, then the glass is thickened,
-and the colour itself is moved only if all of that was not enough. Solid, it
-is never moved: black or white text always reads on an opaque colour. Glass
-mostly needs thickening in mid-tones and saturated colours (a red, a mid
-grey), where neither black nor white text survives the desktop showing
-through; pale and dark colours hold at the opacity you ask for.
-
-`omarchy-shell liminal status` lists what was adjusted under `adjusted`, and
-the opacities in use under `opacity`.
-
-## Glass settings
-
-Blur, applied to Hyprland while a glass style is on. These are the values of
-Omarchy's own glass preset:
-
-| Setting | Value |
-| --- | --- |
-| Blur size | 4 |
-| Blur passes | 2 |
-| Brightness | 0.75 |
-| Contrast | 1.0 |
-| Noise | 0.01 |
-| Vibrancy | 0.35 |
-| Vibrancy darkness | 0.35 |
-| Blur behind popups | On |
-| Frame: blur where its opacity is above | 0.3 |
-| Menus, notifications, prompts: blur where their opacity is above | 0.55 |
-
-Opacity of each surface:
-
-| Surface | Light glass | Dark glass | Solid |
-| --- | --- | --- | --- |
-| Frame, bar and popouts | 0.72 | 0.55 | 1.0 |
-| Panels, menu, notifications | 0.78 | 0.62 | 1.0 |
-| Dropdown lists, right-click menus | 0.94 | 0.94 | 1.0 |
-| Password prompt, tooltips | 0.84 | 0.72 | 1.0 (tooltips 0.97) |
-| Lock screen field | 0.86 | 0.82 | 1.0 |
-
-Custom glass takes the opacity you give it for the frame, and the other
-surfaces follow in the same steps: at 0.55 they are dark glass's, at 0.70
-they are 0.75, 0.81, 0.88 and the same 0.94. It goes no lower than 0.35,
-which is as thin as Hyprland still blurs behind.
-
-Tint, on the Stormlight theme the styles were tuned on:
-
-| Style | Tint | Text | Contrast, worst case |
-| --- | --- | --- | --- |
-| Solid | `#17212b` | `#cdd9e3` | 10.7:1 |
-| Light glass | `#cdd9e3` | `#17212b` | 5.8:1 |
-| Dark glass | `#17212b` | `#e0e7ee` (lightened) | 4.5:1 |
-
-On other themes the tint follows the theme. Dark glass on a pale theme takes
-the theme's dark text colour as its tint; light glass on a dark theme takes its
-light one. Where Hyprland renders in software and cannot blur, glass surfaces
-are thickened to at least 0.9 opacity instead. Dropdown lists and right-click
-menus open over the text of the panel they belong to, where nothing is blurred
-behind them, so they are next to opaque in every style.
-
-## What glass costs
-
-Blur is redone whenever something behind the glass repaints, and the frame's
-window covers the screen. Measured on a 16-inch laptop with integrated Radeon
-890M graphics, on mains, from the processor's package power sensor, with the
-animated background paused:
-
-| Screen | Solid | Light glass | Dark glass |
-| --- | --- | --- | --- |
-| Still (empty workspace) | 4.1 W | 3.9 W | 3.9 W |
-| Repainting (a terminal animating a spinner) | 8.2 W | 10.6 W | 10.6 W |
-
-On a still screen glass costs nothing that can be measured. While the screen
-repaints it costs about 2.4 W more than solid, 30% of what the processor and
-graphics were drawing. That is what Solid on Battery is for.
-
-To measure it on your own machine, unplugged for the battery's own reading
-(the script reads an AMD graphics power sensor and pauses the background
-with Omarchy's `owe`; on other hardware it needs its sensor path changed):
-
-```bash
-~/.config/omarchy/plugins/io.github.broken-branch.liminal/tests/measure-power.sh
-```
-
-It cycles the three styles for about six minutes and puts your style back.
-
-## Tested on
-
-Text contrast is checked by a test on every theme Omarchy ships (24) in all
-three styles, with and without blur: `node tests/palette.test.mjs --table`.
-
-Looked at on screen in all three styles, on Stormlight: the frame, a hover
-popout, the on-screen display, a notification, the menu, the dock and its
-grid of apps, the emoji picker, the reminder prompt, the clipboard manager
-and the lock screen; and the audio, network, Bluetooth, display, battery,
-weather, world clock, agents and calendar panels. The menu, the pickers and
-the app grid were opened one over another, and over a fullscreen window.
-The tray drawer was opened and an app was dragged from the grid onto the dock
-with real clicks.
-The Custom style's text contrast is checked by the same test on every one of
-those themes for pale, dark, saturated and mid-grey colours, solid and as
-glass from 0.35 to opaque. It was looked at on Stormlight in a separate
-session, through the menu with real clicks: an off-white, a dark and a green
-colour, solid and as glass; a colour typed in and one picked from the screen;
-the opacity list; saving, using and removing favourites; a notification.
-
-A fresh install was run in a separate session with Omarchy's stock settings
-and nothing else installed: `omarchy plugin add`, the frame and all eight
-companions up, every picker opened, a real lock, an update to a newer
-version, then `omarchy plugin remove`, after which the plugin folders were
-gone and the settings, the menu file and Hyprland's gaps, borders and blur
-were the stock ones again. In that session these were also looked at: the bar
-hidden and shown with Omarchy's toggle, on a top and a left bar; a floating
-window over a tiled one; the drop-down console in all three styles; the
-dock's and the app grid's right-click menus; a dropdown list under dark
-glass; the pickers taking the panel from one another with animations on and
-off, across two monitors, and while a window went fullscreen and back; a
-paste from the clipboard manager into a terminal; a monitor plugged in and
-taken away; and `omarchy bar reset` and `omarchy bar defaults`, after each of
-which Omarchy's own bar, menu and the rest were back.
-
-Unlocking with a password, the switch to solid on battery and the power
-figure on battery were not tried. Nor was a lock asked for during the lock
-screen's way out (the lid closed just after the password): the code that
-keeps the session locked then is covered by reading, not by a run.
-Flush windows were checked with the setting off and on,
-the plugin disabled and enabled, and across a Hyprland config reload. The
-preview was recorded with this build on Stormlight, Tokyo Night, Catppuccin,
-Gruvbox and Rose Pine. Password prompts, tooltips and four more themes (Tokyo Night,
-Gruvbox, Catppuccin Latte and Flexoki Light) were looked at with an earlier
-build of the same frame, companions and colour code.
-
-## Dependencies
-
-- Omarchy 4.6 or later (the Quickshell-based shell). Written against 4.6.1.
-- Hyprland with its Lua config, as Omarchy ships it (`hyprctl repl`). Written
-  against 0.57.
-- `bash`, `awk`, `jq`, `diff`, `find`, `ip` and `setpriv`. All are part of Omarchy.
-- The Custom style asks its questions with Omarchy's own prompts
-  (`omarchy menu select`, `omarchy menu input`) and picks from the screen
-  with `hyprpicker`, the colour picker Omarchy installs and binds to
-  SUPER + PRINT. Without `hyprpicker` the Pick Color from Screen row is
-  hidden; `omarchy-shell liminal setColor` needs none of them.
-- Optional: `nmcli`, `nordvpn` or `tailscale` for the VPN button's click;
-  `inotifywait` (inotify-tools) makes the camera mark cheaper; `pw-dump` lets
-  it see cameras opened through PipeWire.
-- `node`, and optionally `lua`, only to run the tests.
-
-It needs no root, installs no packages and downloads nothing. The VPN button runs your VPN client's own connect and
-disconnect commands when you click it, and nothing otherwise.
+bar, as Omarchy's own menu does. If you had taken the menu button off your
+bar, it is back with Liminal and stays when Liminal goes; drag it off Omarchy's
+bar again afterwards.
 
 ## What it changes
 
@@ -476,7 +308,7 @@ next time.
 - **The bar in use.** Enabling the plugin sets `bar.id` in
   `~/.config/omarchy/shell.json` to Liminal; disabling it, or
   `omarchy bar reset`, goes back to Omarchy's bar. That is the shell's doing.
-- **The shell's theme tokens, in memory.** Liminal adds its colours to the
+- **The shell's theme tokens, in memory.** Liminal adds its colors to the
   layer the shell keeps for `~/.config/omarchy/shell.toml` overrides. No theme
   file and no `shell.toml` is written. Keys you set in your own `shell.toml`
   are kept, except where Liminal sets the same key.
@@ -490,9 +322,11 @@ next time.
 - **Its rows in the Omarchy menu.** The menu has no way for a plugin to add
   rows, so they go where your own go: a block in
   `~/.config/omarchy/extensions/omarchy-menu.jsonc`, between `// liminal:begin`
-  and `// liminal:end`. Nothing outside those two lines is touched. If one
+  and `// liminal:end`, directly after the file's opening brace. Nothing
+  else in the file is changed. If one
   of the two lines goes missing, Liminal leaves the file exactly as it is
   and says so in the shell's log, rather than guess which rows are yours.
+  Delete what is left of the block and it is written again.
 - **Its settings**, under `bar.liminal` in `shell.json`. Only what differs
   from the defaults is written.
 - **A note of what it has told you**, in `~/.local/state/liminal/`: two
@@ -511,13 +345,14 @@ omarchy plugin remove io.github.broken-branch.liminal
 
 Omarchy's own bar, on-screen display, notifications, menu, dock, lock screen
 and pickers are back within a few seconds, with no restart, in the theme's own
-colours, and your own window gaps, borders and rounding. The eight companion
+colors, and your own window gaps, borders and rounding. The eight companion
 folders, the menu rows, the blur rules and the `bar.liminal` settings go too.
 
 That clean-up is done by Liminal's frame as it is unloaded, so it happens
 when Liminal is the bar at the time. Removed while another bar is in use, the
-eight companion folders (switched off) and the `bar.liminal` settings stay;
-`omarchy plugin remove` each companion, or delete the folders.
+eight companion folders (switched off), the `bar.liminal` settings and
+`~/.local/state/liminal/` stay; delete the eight
+`io.github.broken-branch.liminal.*` folders in `~/.config/omarchy/plugins/`.
 
 `omarchy plugin disable io.github.broken-branch.liminal`, `omarchy bar reset`
 and `omarchy bar defaults` switch back to Omarchy's own in the same way and
@@ -525,8 +360,9 @@ keep the files. The first two keep your settings; `omarchy bar defaults`
 resets the whole `bar` subtree, Liminal's settings with it.
 
 Removing it while the shell is not running leaves its pieces behind, because
-nothing of Liminal's runs then. To clear them by hand: disable and remove the
-eight `io.github.broken-branch.liminal.*` plugins with `omarchy plugin remove`,
+nothing of Liminal's runs then. To clear them by hand: remove the eight
+`io.github.broken-branch.liminal.*` plugins with `omarchy plugin remove`
+(it keeps a hidden backup copy of each folder, which can be deleted too),
 and delete the lines from `// liminal:begin` to `// liminal:end` in
 `~/.config/omarchy/extensions/omarchy-menu.jsonc`. The blur rules go with the
 next `hyprctl reload`. `~/.local/state/liminal/`, where Liminal notes which
@@ -547,7 +383,7 @@ notifications it has already shown, can be deleted.
   authentication, and should not be), the image picker and the full-screen
   tools (speed tests, the Wi-Fi code, fingerprint enrolment), which cover the
   whole screen and have no edge to join. The password prompt takes Liminal's
-  colours; the others keep Omarchy's.
+  colors; the others keep Omarchy's.
 - The drop-down console (Super + `) is a window, not part of the shell. It
   hangs flush under the bar and in solid reads as one piece with it; in the
   glass styles the bar stays glass above it.
@@ -558,58 +394,56 @@ notifications it has already shown, can be deleted.
   edge, one at a time: opening one closes the one that was out.
 - A theme that blurs behind the bar or frame itself, with layer rules of its
   own, keeps blurring in solid, so solid saves no power on that theme.
-- After updating the plugin, or installing it again in a session that has
-  had it before, run `omarchy restart shell`. A running shell keeps the code
+- Installing it again in a session that has had it before needs
+  `omarchy restart shell`, as an update does. A running shell keeps the code
   it has already loaded from a plugin's folder and will not load a file added
   to that folder since: the frame then fails to load ("File name case
   mismatch" in the shell's log) and Omarchy's own bar shows instead. A first
   install needs no restart.
 - The styles rely on the shell's user theme layer. If a later Omarchy changes
-  it, the frame keeps the theme's own colours and says so in the shell's log
+  it, the frame keeps the theme's own colors and says so in the shell's log
   rather than half-applying.
 
-## Working on it
+## More
 
-```bash
-omarchy plugin validate .
-node tests/palette.test.mjs --table   # the colours picked for every theme
-node tests/logic.test.mjs             # settings, menu rows, Hyprland Lua, who has the bottom panel
-tests/sync.test.sh                    # installing and removing the companions
-tests/look.sh /tmp/liminal-look       # the frame in a window of its own, top bar
-tests/look.sh /tmp/liminal-look left  # left bar
-tests/custom.sh /tmp/liminal-custom   # the Custom style's commands, for real
-```
+- [Colors and glass](docs/colors-and-glass.md): how the colors are chosen,
+  the blur and opacity each style uses, and what glass costs in power.
+- [Working on Liminal](docs/development.md): the tests, and what has been
+  checked by hand.
+- [Changelog](CHANGELOG.md).
 
-`tests/logic.test.mjs` runs the plain logic outside the shell: where settings
-are stored, the rows written to the menu file and the script that writes them,
-the Lua sent to Hyprland (run against a stand-in for Hyprland when `lua` is
-installed), and the rules for which of the menu and pickers has the frame's
-bottom panel. `tests/sync.test.sh` runs `bundle/sync.sh` in a home folder of
-its own against a stand-in for the shell that keeps the shell's rules for
-switching plugins on and off; it takes about a minute.
+## Reporting a problem
 
-`tests/look.sh` draws the frame in a small floating window of its own
-quickshell (with an empty bar: the widgets come from the running shell), opens
-and closes the popout and the panels, hides the bar, saves thirteen pictures,
-and prints any QML errors. It does not touch the running shell.
+Open an [issue](https://github.com/broken-branch/liminal/issues) with your
+Omarchy version (`omarchy version`), the output of
+`omarchy-shell liminal status`, and any lines that mention `liminal` in the
+shell's log (`journalctl --user -b -t omarchy-shell | grep -i liminal`). To get back to
+Omarchy's own bar in the meantime: `omarchy bar reset`.
 
-`tests/custom.sh` runs `style/Styles.qml` in a quickshell of its own, with a
-home folder of its own and stand-ins for Hyprland, the colour picker and the
-menu prompts, and calls every command the Custom style adds the way the menu
-does: it checks the settings written, the colours handed to the shell, the
-rows in the menu file and the blur asked for, and saves five pictures of the
-frame. It does not touch the running shell either.
+## Dependencies
 
-`bundle/sync.sh enter|leave` is what installs and removes the companions; it
-can be run by hand, and its header says how.
+- Omarchy 4.6 or later (the Quickshell-based shell). Written against 4.6.1.
+- Hyprland with its Lua config, as Omarchy ships it (`hyprctl repl`). Written
+  against 0.57.
+- `bash`, `awk`, `grep`, `jq`, `diff`, `find`, `ip` and `setpriv`. All are
+  part of Omarchy.
+- The Custom style asks its questions with Omarchy's own prompts
+  (`omarchy menu select`, `omarchy menu input`) and picks from the screen
+  with `hyprpicker`, the color picker Omarchy installs and binds to
+  Super + Print. Without `hyprpicker` the Pick Color from Screen row is
+  hidden; `omarchy-shell liminal setColor` needs none of them.
+- Optional: `nmcli`, `nordvpn` or `tailscale` for the VPN button's click;
+  `inotifywait` (inotify-tools) makes the camera mark cheaper; `pw-dump` lets
+  it see cameras opened through PipeWire.
+- `node`, and optionally `lua`, only to run the tests.
 
-`blobs/blob.frag.qsb` is built from `blobs/shaders/blob.frag`. After editing
-the shader, rebuild it with `blobs/shaders/build.sh` (needs `qsb` from
-`qt6-shadertools`).
+It needs no root, installs no packages and downloads nothing. The VPN button
+runs your VPN client's own connect and disconnect commands only when you
+click it; the rest of the time it only reads which network links are up.
 
-## Credits and licence
+## Credits and license
 
-GPL-3.0-only. See [LICENSE](LICENSE).
+Copyright (C) 2026 Michael Klund. GPL-3.0-only: see [LICENSE](LICENSE).
 
 The frame is [Caelestia's](https://github.com/caelestia-dots/shell) screen
 frame, bar and liquid popouts, rebuilt for the Omarchy shell. caelestia-shell
@@ -648,12 +482,12 @@ From [Omarchy](https://omarchy.org/), which is MIT; its notice is in
   `AppSearch.js` in the dock), with the changes marked `Liminal:` in each
   file. `Framed.qml` in four of them is Liminal's own.
 
-The backgrounds seen behind the frame in the preview are the themes' own. The
-first is the Stormlight theme's, "Stormlight Over Fields" from
-[motionbgs.com](https://motionbgs.com/stormlight-over-fields); the others come
-with Omarchy's Tokyo Night, Catppuccin, Gruvbox and Rose Pine. None is part of
-this repository or covered by its licence.
+The backgrounds seen behind the frame in the preview are the themes' own:
+Rainy Glass's is "City at night through rainy glass" by Gam-Ol on
+[Pixabay](https://pixabay.com/videos/city-night-rain-window-glass-16224/)
+(CC0), and the others come with Omarchy's Tokyo Night and Rose Pine. None is
+part of this repository or covered by its license.
 
 The styles (`style/`), the frame's own widgets (`bar/VpnButton.qml`,
-`CameraIndicator.qml`, `BatteryLabel.qml`), `overlays/Overlays.qml`, `bundle/`
-and the tests are Liminal's own.
+`CameraIndicator.qml`, `BatteryLabel.qml`), `overlays/Overlays.qml`, `bundle/`,
+the tests and everything else not listed above are Liminal's own.
