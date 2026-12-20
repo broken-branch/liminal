@@ -239,8 +239,9 @@ Said plainly, for anyone deciding whether to install or list it:
   from Omarchy 4.6.1 and stay as they were when Omarchy moves on, as any
   plugin cloned from a built-in does. On another release Liminal says so
   once, in a notification, since a copy may then lack something the newer
-  Omarchy expects of its own. To hand one or all of them back to Omarchy
-  until Liminal catches up, use `companions` (see [Settings](#settings)).
+  Omarchy expects of its own. `omarchy bar reset` goes back to Omarchy's
+  own bar and the rest; to hand back only some of them until Liminal
+  catches up, use `companions` (see [Settings](#settings)).
 - **The lock screen.** The lock companion is Omarchy 4.6.1's lock screen with
   a different view on top. Locking, the password check and the fingerprint
   reader are Omarchy's code, unchanged, and the password never leaves it. If

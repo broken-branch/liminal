@@ -62,7 +62,9 @@ said() {
   return 1
 }
 
-tell() { omarchy-notification-send "Liminal" "$1" >/dev/null 2>&1; }
+# tell <headline> <text>. A notification shows two lines of its text, about
+# a hundred characters: what matters has to be inside that.
+tell() { omarchy-notification-send "$1" "$2" >/dev/null 2>&1; }
 
 # switched_off <id>: the shell's own record that a plugin is switched off.
 # (What it lists as "enabled" means "on the bar" for one with a bar button.)
@@ -184,12 +186,12 @@ enter() {
   # will not load a file added to that folder since. A companion replaced by
   # a newer one is only whole after the shell restarts.
   if (( updated )); then
-    tell "Liminal was updated. To finish, run: omarchy restart shell"
+    tell "Liminal" "Liminal was updated. To finish, run: omarchy restart shell"
   fi
 
   # Said once: what becoming the bar changed, and the way back.
   if ! said welcome; then
-    tell "Liminal is now the bar. Its companions draw Omarchy's menu, notifications, dock, lock screen and pickers, windows lose their gaps, and the menu has Appearance > Liminal. To go back: omarchy plugin disable $own"
+    tell "Liminal is now the bar" "The menu, dock, lock screen and window gaps are Liminal's too. To go back: omarchy bar reset"
   fi
 
   # Said once for each Omarchy release other than the one the companions are
@@ -198,7 +200,7 @@ enter() {
   running=$(omarchy-version 2>/dev/null)
   running="${running%%-*}"
   if [[ $want != "off" && $running =~ ^[0-9]+(\.[0-9]+)+$ && $running != "$made_for" ]] && ! said omarchy "$running"; then
-    tell "Liminal's menu, notifications, dock and lock screen are copies of Omarchy $made_for's, and this is Omarchy $running. If one misbehaves before Liminal is updated, hand it back to Omarchy: the companions setting in Liminal's README."
+    tell "Liminal was made for Omarchy $made_for" "This is Omarchy $running. If the menu, dock or lock screen misbehaves: omarchy bar reset"
   fi
 }
 
