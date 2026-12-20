@@ -1,0 +1,22 @@
+{
+  "date": "dddd • d MMM",
+  "capsLock": "Caps Lock is on.",
+  "fetch.os": "OS  : %1",
+  "fetch.wm": "WM  : %1",
+  "fetch.user": "USER: %1",
+  "fetch.up": "UP  : %1",
+  "fetch.battery": "BATT: %1%",
+  "fetch.batteryCharging": "BATT: (+) %1%",
+  "uptime.days": { "one": "%1 day", "other": "%1 days" },
+  "uptime.hours": { "one": "%1 hour", "other": "%1 hours" },
+  "uptime.minutes": { "one": "%1 minute", "other": "%1 minutes" },
+  "uptime.join": "%1, %2",
+  "media.none": "Nothing playing",
+  "media.noneHint": "Try playing some music!",
+  "media.unknownTrack": "Unknown track",
+  "media.unknownArtist": "Unknown artist",
+  "notifications.title": "Notifications",
+  "notifications.count": { "one": "%1 notification", "other": "%1 notifications" },
+  "notifications.none": "No notifications",
+  "percent": "%1%"
+}

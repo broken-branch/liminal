@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.broken-branch.liminal",
+  "name": "Liminal",
+  "version": "0.10.0",
+  "author": "Michael Klund",
+  "license": "GPL-3.0-only",
+  "description": "A seamless frame around the screen with the bar on its edge and controls that slide out on hover, in three styles: solid, light glass or dark glass, or in a colour of your own, solid or glass, with favourites. The on-screen display, notifications, menu, dock, lock screen and pickers grow out of the frame too. Colours come from the active theme, with text that stays readable. Windows run flush to it. Goes with the Stormlight theme.",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Frame.qml"
+  }
+}

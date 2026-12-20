@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.broken-branch.liminal.emojis",
+  "name": "Liminal Emojis",
+  "version": "0.10.0",
+  "author": "Michael Klund",
+  "license": "GPL-3.0-only",
+  "description": "Omarchy's emoji picker, on a panel that slides out of the bottom edge of Liminal's frame. Omarchy's own card wherever the frame is not showing.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Emojis.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.emojis"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.broken-branch.liminal.dock",
+  "name": "Liminal Dock",
+  "version": "0.10.0",
+  "author": "Michael Klund",
+  "license": "GPL-3.0-only",
+  "description": "Omarchy's dock, on a panel that grows out of the edge of Liminal's frame and hides back into it. Omarchy's own look wherever the frame is not showing.",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Dock.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.dock"
+  }
+}
