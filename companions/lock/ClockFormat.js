@@ -106,22 +106,44 @@ function datePart(format) {
   return out
 }
 
-// The clock's hours, from the format: { hour, period }. `hour` is the hour
-// field as written ("h", "hh", "H" or "HH"), `period` the AM/PM field ("AP",
-// "ap", "A" or "a") or nothing: Qt counts h to twelve only beside one.
+// Text from a format as it reads on screen: 'o''clock' is o'clock.
+function plain(text) {
+  var out = ""
+  var quoted = false
+  for (var i = 0; i < text.length; i++) {
+    var c = text.charAt(i)
+    if (c !== "'") { out += c; continue }
+    if (text.charAt(i + 1) === "'") { out += "'"; i++ }
+    else quoted = !quoted
+  }
+  return out
+}
+
+// The clock's hours, from the format: { hour, period, separator }. `hour` is
+// the hour field as written ("h", "hh", "H" or "HH"), `period` the AM/PM
+// field ("AP", "ap", "A" or "a") or nothing: Qt counts h to twelve only
+// beside one. `separator` is what is written between the hours and the
+// minutes, the colon of "h:mm", as it reads on screen; nothing when the
+// minutes do not come straight after the hours.
 function timePart(format) {
   var all = pieces(format)
-  var hour = "", period = ""
+  var hour = "", period = "", separator = ""
   for (var i = 0; i < all.length; i++) {
     if (all[i].kind !== "time") continue
     var c = all[i].text.charAt(0)
-    if (!hour && (c === "h" || c === "H")) hour = all[i].text.length > 1 ? c + c : c
+    if (!hour && (c === "h" || c === "H")) {
+      hour = all[i].text.length > 1 ? c + c : c
+      var next = all[i + 1], after = all[i + 2]
+      if (next && next.kind === "text" && after && after.kind === "time" && after.text.charAt(0) === "m")
+        separator = plain(next.text)
+    }
     if (!period && (c === "A" || c === "a")) period = all[i].text
   }
-  return { hour: hour, period: period }
+  return { hour: hour, period: period, separator: separator }
 }
 
-// What the lock screen shows: { hour, period, date }, each a Qt format.
+// What the lock screen shows: { hour, period, separator, date }. The
+// separator is plain text, the others Qt formats.
 // A desktop format with no time in it (a date only) leaves the clock on the
 // default's hours; one with no date in it takes the date of the alternate
 // format, then of the default alternate.
@@ -130,7 +152,7 @@ function lockFormats(barConfig) {
   var time = timePart(set.format)
   if (!time.hour) time = timePart(DEFAULT_FORMAT)
   var date = datePart(set.format) || datePart(set.alt) || datePart(DEFAULT_ALT)
-  return { hour: time.hour, period: time.period, date: date }
+  return { hour: time.hour, period: time.period, separator: time.separator, date: date }
 }
 
 // Two-digit ISO week, as the desktop clock's Model.js works it out.

@@ -8,7 +8,7 @@
 - The lock screen's clock and date are in the desktop clock's format, read
   from the same place the clock reads it (`format` on the `omarchy.clock`
   entry in `shell.json`'s bar layout), so a twelve-hour clock there is one
-  on the lock screen too. The empty user picture is gone from the card.
+  on the lock screen too, with the same colon between hours and minutes. The empty user picture is gone from the card.
 - Update Automatically, a switch under Appearance > Liminal that is off unless
   turned on: Liminal updates itself after each Omarchy system update, and the
   shell restarts only if the version changed. `omarchy-shell liminal

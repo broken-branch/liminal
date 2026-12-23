@@ -60,10 +60,32 @@ ColumnLayout {
   Item {
     id: clock
 
-    readonly property int digitSize: Math.round(root.centerWidth * 0.36)
+    // As large as before, unless the separator or AM/PM would make the clock
+    // wider than the column: then as large as fits.
+    readonly property int fullSize: Math.round(root.centerWidth * 0.36)
+    readonly property real fullWidth: fullMetrics.advanceWidth + (period.visible ? fullPeriodMetrics.advanceWidth + 8 : 0)
+    readonly property int digitSize: Math.floor(fullSize * Math.min(1, root.centerWidth / Math.max(1, fullWidth)))
+
+    TextMetrics {
+      id: fullMetrics
+
+      text: hours.text + (separator.visible ? separator.text : " ") + minutes.text
+      font.family: root.view.fontFamily
+      font.pixelSize: clock.fullSize
+      font.bold: true
+    }
+
+    TextMetrics {
+      id: fullPeriodMetrics
+
+      text: period.text
+      font.family: root.view.fontFamily
+      font.pixelSize: Math.round(clock.fullSize * 0.2)
+      font.weight: Font.DemiBold
+    }
 
     Layout.alignment: Qt.AlignHCenter
-    implicitWidth: hours.implicitWidth + minutes.implicitWidth + 8 + (period.visible ? period.implicitWidth + 8 : 0)
+    implicitWidth: minutes.x + minutes.implicitWidth + (period.visible ? period.implicitWidth + 8 : 0)
     implicitHeight: hourMetrics.tightBoundingRect.height
 
     Text {
@@ -83,7 +105,7 @@ ColumnLayout {
     Text {
       id: minutes
 
-      x: hours.implicitWidth + 8
+      x: hours.implicitWidth + (separator.visible ? separator.implicitWidth : 8)
       y: -(minuteMetrics.tightBoundingRect.y - minuteMetrics.boundingRect.y)
       textFormat: Text.PlainText
       text: Qt.formatTime(root.now, "mm")
@@ -91,6 +113,20 @@ ColumnLayout {
       font: hours.font
 
       TextMetrics { id: minuteMetrics; text: minutes.text; font: minutes.font }
+    }
+
+    // What the desktop clock's format has between the hours and the minutes:
+    // the colon of "h:mm".
+    Text {
+      id: separator
+
+      visible: text !== ""
+      x: hours.implicitWidth
+      y: hours.y
+      textFormat: Text.PlainText
+      text: root.formats.separator
+      color: root.view.ink
+      font: hours.font
     }
 
     // AM or PM, where the desktop clock shows it.
