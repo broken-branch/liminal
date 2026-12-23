@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.broken-branch.liminal.lock",
   "name": "Liminal Lock",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "author": "Michael Klund",
   "license": "GPL-3.0-only",
   "description": "Omarchy's lock screen, drawn as Caelestia's inside Liminal's frame: the screen fades out, a padlock spins in and opens into a card with the clock, the password and what the machine is doing. Locking and authentication are Omarchy's.",

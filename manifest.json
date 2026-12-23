@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.broken-branch.liminal",
   "name": "Liminal",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "author": "Michael Klund",
   "license": "GPL-3.0-only",
   "description": "A seamless frame around the screen with the bar on its edge and controls that slide out on hover. Solid, light glass, dark glass or a color of your own, following the active theme with text that stays readable. The menu, dock, notifications, on-screen display, lock screen and pickers grow out of the frame too, and windows run flush to it.",

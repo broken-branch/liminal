@@ -8,7 +8,7 @@ picked so it stays readable on each. Custom is a color you choose in place of
 the theme's, solid or as glass as see-through as you like, with the ones you
 like kept as favorites.
 
-![Liminal in light glass on the Rainy Glass theme, with the calendar dropped out of the bar and the dock on the bottom edge](preview.png)
+![Five screens with Liminal's frame around each. Light glass on Rainy Glass, with the calendar dropped out of the bar and the dock on the bottom edge. Dark glass on Stormlight, with the Liminal menu open. Dark glass on Karoshi, with the Custom menu open. Light glass on Wabi, with the volume display on the right edge and the dock out. The lock screen: a clock and password field between cards for the system, media, usage and notifications.](preview.png)
 
 One install, and all of it comes together:
 
@@ -514,11 +514,26 @@ From [Omarchy](https://omarchy.org/), which is MIT; its notice is in
   `AppSearch.js` in the dock), with the changes marked `Liminal:` in each
   file. `Framed.qml` in four of them is Liminal's own.
 
-The backgrounds seen behind the frame in the preview are the themes' own:
-Rainy Glass's is "City at night through rainy glass" by Gam-Ol on
-[Pixabay](https://pixabay.com/videos/city-night-rain-window-glass-16224/)
-(CC0), and the others come with Omarchy's Tokyo Night and Rose Pine. None is
-part of this repository or covered by its license.
+The backgrounds seen behind the frame in the two previews are the themes'
+own, shown with credit to their sources:
+
+| Background | Theme | Where it is from | Terms |
+|---|---|---|---|
+| City through rain | [Rainy Glass](https://github.com/broken-branch/omarchy-rainy-glass-theme) | [City at night through rainy glass](https://pixabay.com/videos/city-night-rain-window-glass-16224/) by Gam-Ol on Pixabay, published 18 May 2018 | Pixabay's terms put content published before 9 January 2019 under CC0 |
+| Stormlight Over Fields | [Stormlight](https://github.com/broken-branch/omarchy-stormlight-theme) | [Stormlight Over Fields](https://motionbgs.com/stormlight-over-fields), a live wallpaper from motionbgs.com | The site offers it for download and states no license for passing it on |
+| Robot Repair Stall | [Karoshi](https://github.com/broken-branch/omarchy-karoshi-theme) | [Robot at a futuristic market](https://pixabay.com/videos/robot-android-futuristic-market-118091/) by didzisrubenis on Pixabay | [Pixabay Content License](https://pixabay.com/service/license-summary/) |
+| Moraine Lake | [Wabi](https://github.com/broken-branch/omarchy-wabi-theme) | [Moraine Lake, Banff National Park](https://pixabay.com/videos/moraine-lake-banff-national-park-292827/) by RainMeditateHub on Pixabay | [Pixabay Content License](https://pixabay.com/service/license-summary/) |
+
+motionbgs.com offers its wallpapers for download and states no license for
+passing them on. Stormlight Over Fields is shown here with credit to its
+source and remains the work of its artist; the Stormlight theme's copy has
+the figure on the hill painted out. If you made it and want it credited
+differently or taken out, open an issue.
+
+The other three are shown with credit to their makers, under the terms
+above, and remain their makers' work. The moving preview also shows the
+backgrounds that come with Omarchy's Tokyo Night and Rose Pine. None of these
+is part of this repository or covered by its license.
 
 The styles (`style/`), the frame's own widgets (`bar/VpnButton.qml`,
 `CameraIndicator.qml`, `BatteryLabel.qml`), `overlays/Overlays.qml`, `bundle/`,
