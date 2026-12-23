@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1
+
+- The lock screen no longer reaches into Omarchy's background service for the
+  wallpaper it shows behind its card. It reads and decodes the wallpaper
+  itself, as it already did for video backgrounds, and looks for a changed
+  background whenever the screen locks or the preview opens.
+
 ## 0.11.0
 
 - The lock screen's usage circles are named: CPU, Memory and Disk. A laptop's
