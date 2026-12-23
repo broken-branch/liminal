@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.12.0
+
+Two changes asked for in the Omarchy plugin marketplace's review.
+
+- **The lock screen is optional, and off unless turned on.** A new install
+  keeps Omarchy's own lock screen. Liminal's, the one in the preview picture,
+  is a switch: Appearance > Liminal > Lock Screen, the `lockScreen` setting,
+  or `omarchy-shell liminal setLockScreen on` (`lockScreen` says which it
+  is). A `companions` list that names `"lock"` asks for it as before.
+- Switched on, Liminal's lock screen is still used only on an Omarchy release
+  it is known to work with (4.6.1 today), as the copy this Liminal carries,
+  and only once the shell has switched it on and a lock screen answers. On
+  any other release, or when copying it in or switching it on fails,
+  Omarchy's own lock screen stays or is put back, and a notification says
+  why. Nothing about the lock screen is changed while the session is locked.
+- **Upgrading from 0.11.1 or earlier keeps Liminal's lock screen on** where
+  it was in use: the first start turns the setting on, and the switch turns
+  it off.
+- **Companion folders are only replaced or removed when Liminal made them and
+  they are unedited.** Liminal keeps a record of each copy it made, with a
+  checksum, in `~/.local/state/liminal/copies/`. A folder that is not on the
+  record, or was changed since, is left exactly as it is on update and on
+  removal, and a notification says so once. An edited lock screen folder is
+  kept but not used.
+- A new copy is made beside the old one, checked against its checksum, and
+  then moved into its place, so a copy that fails leaves the old one working.
+- Folders from 0.11.1 and earlier have no record. One is taken on only if it
+  is, byte for byte, a copy some release of Liminal shipped
+  (`bundle/shipped.sums` lists them all); anything else is left alone.
+- The first-time notification says that the lock screen is not part of what
+  changed, unless it was asked for.
+- Update Automatically waits for the frame to note the version it copied the
+  companions from, instead of comparing folders, before it restarts the
+  shell.
+
 ## 0.11.1
 
 - The lock screen no longer reaches into Omarchy's background service for the

@@ -12,7 +12,7 @@
 # into the plugins folder beside Liminal and switches on. Switching one on is
 # the shell's doing, and so is putting Omarchy's own back when it goes off.
 #
-#   sync.sh enter <plugin-dir> [code-dir] [companions] [id] [auto-update]
+#   sync.sh enter <plugin-dir> [code-dir] [companions] [id] [auto-update] [lock]
 #       Liminal has become the bar. Copy in and switch on the companions.
 #       code-dir is where companions/ and bundle/ are, the plugin's folder
 #       unless said. companions is "on", "off" (those that are on go back
@@ -20,7 +20,11 @@
 #       id is the plugin's id, the name of its folder unless said.
 #       auto-update is "on" or "off" (unless said): on puts
 #       bundle/update-hook.sh among Omarchy's post-update hooks, off takes
-#       it out.
+#       it out. lock is "on" or "off", the Lock Screen switch: the lock
+#       companion is the one companion that "on" for the rest does not
+#       bring. Not said, it is off, except on a machine that used Liminal's
+#       lock screen before there was a switch (see lock_kept below). A list
+#       of companions that names "lock" asks for it by itself.
 #   sync.sh leave <plugin-dir> <shell.json> [lua] [id] [glass-lua] [menu-file] [menu-script]
 #       Liminal's frame was unloaded. If it is still the bar a moment later
 #       (the shell restarted, or reloaded it), nothing happens. If another bar
@@ -31,9 +35,31 @@
 #       run on menu-file to take Liminal's rows out of the user's menu
 #       (style/MenuEntry.js), and the post-update hook is taken out. If
 #       Liminal's files are gone, the
-#       companions' are removed too, any of Omarchy's own left switched off
+#       companions' are removed too (those Liminal copied in and nobody has
+#       changed since), any of Omarchy's own left switched off
 #       with nothing standing in is switched back on, and Liminal's settings
 #       are taken out of shell.json.
+#   sync.sh sum <folder>
+#       Prints the checksum of a folder, as kept in Liminal's record.
+#
+# The folders. A companion's folder is only ever replaced or removed when
+# Liminal made it and nobody has changed it since. Liminal keeps a record in
+# its state folder, copies/<id>, of each copy it made: a checksum of the
+# folder's contents. A folder whose checksum is the one recorded is Liminal's
+# and unchanged. One with no record is taken on only when it is, byte for
+# byte, a copy Liminal has shipped (bundle/shipped.sums, every release's):
+# that is how the copies made before there was a record are known. Anything
+# else, an edited copy or a plugin of that name someone installed themselves,
+# is left exactly as it is, and that is said once. A new copy is made beside
+# the old one, checked, and then moved into its place, so a copy that fails
+# leaves the old one where it was.
+#
+# The lock screen. Omarchy's own stays unless Liminal's is asked for (the
+# Lock Screen switch, or "lock" named in companions), this Omarchy is a
+# release Liminal's is known to work with, its folder is the copy this
+# Liminal carries, and it answers once switched on. Otherwise Omarchy's own
+# stays, or is put back, and a notification says why. Nothing about the lock
+# is changed while the session is locked.
 #
 # Run by bundle/Bundle.qml. Safe to run by hand.
 
@@ -42,7 +68,7 @@ set -u
 mode="${1:-}"
 plugin="${2:-}"
 plugin="${plugin%/}"
-[[ -n $mode && -n $plugin ]] || { echo "usage: sync.sh enter|leave <plugin-dir> ..." >&2; exit 2; }
+[[ -n $mode && -n $plugin ]] || { echo "usage: sync.sh enter|leave <plugin-dir> ... | sum <folder>" >&2; exit 2; }
 
 plugins=$(dirname -- "$plugin")
 own="${5:-}"
@@ -55,6 +81,14 @@ shell_config="$HOME/.config/omarchy/shell.json"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/liminal"
 # The Omarchy release the companions are copies of.
 made_for="4.6.1"
+# The Omarchy releases Liminal's lock screen is known to work with. On any
+# other, Omarchy's own lock screen stays.
+lock_known=("4.6.1")
+lock_id="$own.lock"
+lock_source="omarchy.lock"
+# The record of the copies Liminal made: one file for each, named by the
+# companion's id, holding the checksum of its folder.
+copies="$state/copies"
 
 # Update Automatically: one file of Liminal's among Omarchy's post-update
 # hooks, known by the line it carries. No other file there is touched, and a
@@ -103,6 +137,91 @@ said() {
 # a hundred characters: what matters has to be inside that.
 tell() { omarchy-notification-send "$1" "$2" >/dev/null 2>&1; }
 
+# sum_of <folder>: a checksum of everything in it: each file's name and
+# contents, and the names of its folders and links. Nothing for what is not
+# a folder, or is a link to one.
+sum_of() {
+  [[ -d $1 && ! -L $1 ]] || return 1
+  (
+    cd -- "$1" 2>/dev/null || exit 1
+    {
+      find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum --
+      find . -mindepth 1 ! -type f \( -type l -printf 'l %p -> %l\n' -o -type d -printf 'd %p\n' -o -printf 'o %p\n' \) | LC_ALL=C sort
+    } 2>&1 | sha256sum | cut -d' ' -f1
+  )
+}
+
+recorded() { [[ -f $copies/$1 ]] && cat -- "$copies/$1" 2>/dev/null; }
+
+record() {
+  { mkdir -p -- "$copies" && printf '%s\n' "$2" >"$copies/$1.new" && mv -f -- "$copies/$1.new" "$copies/$1"; } 2>/dev/null
+}
+
+# ours <id> [code-dir]: the folder of that name is a copy Liminal made, as
+# it was made. One with no record (or whose record was not written before a
+# run was cut short) is taken on when it is a copy Liminal has shipped.
+ours() {
+  local id="$1" code="${2:-}" sum name
+  sum=$(sum_of "$plugins/$id") || return 1
+  [[ -n $sum ]] || return 1
+  [[ $(recorded "$id") == "$sum" ]] && return 0
+  [[ -n $code ]] || return 1
+  name="${id#"$own".}"
+  if [[ $(sum_of "$code/companions/$name") == "$sum" ]] || grep -qxF -- "$name $sum" "$code/bundle/shipped.sums" 2>/dev/null; then
+    record "$id" "$sum" && return 0
+  fi
+  return 1
+}
+
+# put <source-folder> <id> <checksum>: a copy of the source in the plugins
+# folder under that id. It is made beside where it goes, under a hidden name
+# the shell does not scan, checked against the checksum, and only then moved
+# into place: in one step where the system can exchange two folders, else by
+# moving the old one aside and back again if the new one will not go in.
+put() {
+  local src="${1%/}" id="$2" sum="$3" dest="$plugins/$2" new old
+  new=$(mktemp -d "$plugins/.$id.liminal-new.XXXXXX") || return 1
+  if ! cp -r -- "$src/." "$new/" || [[ $(sum_of "$new") != "$sum" ]]; then
+    rm -rf -- "$new"
+    return 1
+  fi
+  chmod --reference="$src" "$new" 2>/dev/null
+  if [[ ! -e $dest && ! -L $dest ]]; then
+    mv -T -- "$new" "$dest" || { rm -rf -- "$new"; return 1; }
+  elif mv --exchange -T -- "$new" "$dest" 2>/dev/null; then
+    rm -rf -- "$new"
+  else
+    old="$plugins/.$id.liminal-old.${new##*.}"
+    mv -T -- "$dest" "$old" || { rm -rf -- "$new"; return 1; }
+    if ! mv -T -- "$new" "$dest"; then
+      mv -T -- "$old" "$dest"
+      rm -rf -- "$new"
+      return 1
+    fi
+    rm -rf -- "$old"
+  fi
+  record "$id" "$sum"
+  return 0
+}
+
+# What a run that was cut short left beside the folders: a copy not yet
+# moved in goes, and a folder moved aside whose place is still empty goes
+# back.
+tidy() {
+  local left id
+  for left in "$plugins/.$own".*.liminal-old.*/; do
+    [[ -d $left ]] || continue
+    left="${left%/}"
+    id="${left##*/.}"
+    id="${id%.liminal-old.*}"
+    if [[ ! -e $plugins/$id && ! -L $plugins/$id ]]; then mv -T -- "$left" "$plugins/$id"; else rm -rf -- "$left"; fi
+  done
+  for left in "$plugins/.$own".*.liminal-new.*/; do
+    [[ -d $left ]] && rm -rf -- "${left%/}"
+  done
+  return 0
+}
+
 # switched_off <id>: the shell's own record that a plugin is switched off.
 # (What it lists as "enabled" means "on the bar" for one with a bar button.)
 switched_off() {
@@ -147,14 +266,107 @@ companions_off() {
   done
 }
 
+# Before the Lock Screen switch (0.11.1 and earlier) Liminal's lock screen
+# came with the rest. A machine that used it then keeps it: decided once,
+# the first time this runs, and noted in the state folder as "keep" or
+# "new". "keep" stands for the switch being on until the setting itself is
+# written (the frame is asked to, on stdout), and is "kept" from then on, so
+# that the switch can turn it off.
+#
+# lock_kept <companions> <lock>
+lock_kept() {
+  local want="$1" lock="$2" note="$state/lock" was="" list
+  [[ -f $note ]] && was=$(<"$note")
+  if [[ -z $was ]]; then
+    was="new"
+    # Not decided while the shell is not answering: it knows what was on.
+    list=$(listed) || return 1
+    if is_enabled "$list" "$lock_id" || owed "$lock_id"; then
+      was="keep"
+    elif [[ $want == "on" && -f $state/welcome && -f $plugins/$lock_id/manifest.json ]]; then
+      # Liminal was the bar here before, with every companion: off just now
+      # (disabled while it was updated), but its lock screen was the one.
+      was="keep"
+    fi
+    { mkdir -p -- "$state" && printf '%s\n' "$was" >"$note"; } 2>/dev/null
+  fi
+  [[ $was == "keep" ]] || return 1
+  if [[ $lock == "on" || $lock == "off" ]]; then
+    printf 'kept\n' >"$note" 2>/dev/null
+    return 1
+  fi
+  return 0
+}
+
+# Omarchy's own lock screen back, if Liminal's has its place: Liminal's is
+# switched off, which has the shell switch Omarchy's back on, and if that
+# left Omarchy's off with nothing standing in for it, it is switched on. One
+# the user switched off themselves, with Liminal's never on, is not touched.
+lock_back() {
+  local list
+  list=$(listed) || return 0
+  is_enabled "$list" "$lock_id" || owed "$lock_id" || return 0
+  switch "$lock_id" false
+  list=$(listed) || return 0
+  if switched_off "$lock_source" && [[ -z $(stand_in "$list" "$lock_source") ]]; then
+    switch "$lock_source" true
+  fi
+}
+
+# A lock screen is loaded and answering. It is asked whether the session is
+# locked, which locks nothing. A shell that has just started loads its lock
+# screen after it answers anything else, so this waits as long as Omarchy's
+# own restart does for one: half a minute.
+lock_answers() {
+  local try
+  for try in {1..120}; do
+    [[ $(omarchy-shell lock isLocked 2>/dev/null) =~ ^(true|false)$ ]] && return 0
+    sleep 0.25
+  done
+  return 1
+}
+
 enter() {
-  local code="${1:-$plugin}" want="${2:-on}" auto="${3:-off}"
-  local src id name dest changed=0 updated=0 list source other try missing
+  local code="${1:-$plugin}" want="${2:-on}" auto="${3:-off}" lock="${4:-}"
+  local src id name dest sum have changed=0 updated=0 list source other try missing
+  local running lock_use=0 lock_wait=0 lock_why="" lock_tried=0
+  local -A outcome=()
   code="${code%/}"
 
   if [[ $auto == "on" ]]; then hook_in "$code"; else hook_out; fi
+  tidy
+
+  running=$(omarchy-version 2>/dev/null)
+  running="${running%%-*}"
+
+  # The lock screen: asked for, and may it be used here.
+  if [[ $want == "on" ]]; then
+    if lock_kept "$want" "$lock"; then
+      lock="on"
+      # For bundle/Bundle.qml: write the setting, so the switch shows it.
+      echo "liminal:keep-lock"
+    fi
+  else
+    lock_kept "$want" "$lock"
+    lock="off"
+    [[ ",$want," == *",lock,"* ]] && lock="on"
+  fi
+  if [[ $(omarchy-shell lock isLocked 2>/dev/null) == "true" ]]; then
+    # Locked right now: the lock screen in use is left as it is, whichever
+    # it is. Bundle.qml is asked to run this again later.
+    lock_wait=1
+    echo "liminal: the session is locked; the lock screen is left as it is for now" >&2
+    echo "liminal:retry"
+  elif [[ $lock == "on" ]]; then
+    if [[ " ${lock_known[*]} " == *" $running "* ]]; then
+      lock_use=1
+    else
+      lock_why="version"
+    fi
+  fi
 
   wanted() {
+    [[ $1 == "lock" ]] && { (( lock_use )); return; }
     [[ $want == "on" ]] && return 0
     [[ $want == "off" ]] && return 1
     [[ ",$want," == *",$1,"* ]]
@@ -164,14 +376,45 @@ enter() {
     [[ -f ${src}manifest.json ]] || continue
     id=$(jq -r '.id // ""' "${src}manifest.json")
     [[ $id == "$own".* && $id != */* ]] || continue
-    wanted "${id#"$own".}" || continue
+    name="${id#"$own".}"
     dest="$plugins/$id"
-    if ! diff -rq "$src" "$dest" >/dev/null 2>&1; then
-      [[ -d $dest ]] && updated=1
-      rm -rf -- "$dest"
-      cp -r -- "$src" "$dest" && changed=1
+    have=0
+    [[ -e $dest || -L $dest ]] && have=1
+    # Asked of every folder there is, wanted or not: one made before there
+    # was a record is taken into it here, so that removal knows it too.
+    if (( have )) && ! ours "$id" "$code"; then
+      outcome[$name]="kept"
+      wanted "$name" || continue
+      echo "liminal: $dest is not a copy Liminal made, or was changed; it is left as it is" >&2
+      if ! said "kept-$name"; then
+        tell "Liminal left a folder as it is" "$id was changed or is not Liminal's copy, so it is not updated."
+      fi
+      continue
+    fi
+    rm -f -- "$state/kept-$name" 2>/dev/null
+    wanted "$name" || continue
+    [[ $name == "lock" ]] && (( lock_wait )) && continue
+    sum=$(sum_of "$src")
+    if (( have )) && [[ $(recorded "$id") == "$sum" ]]; then
+      outcome[$name]="current"
+    elif [[ -n $sum ]] && put "$src" "$id" "$sum"; then
+      outcome[$name]="current"
+      changed=1
+      (( have )) && updated=1
+    else
+      outcome[$name]="failed"
+      echo "liminal: $dest could not be copied from $src; what was there is as it was" >&2
     fi
   done
+
+  # Liminal's lock screen only as the copy this Liminal carries.
+  if (( lock_use )) && [[ ${outcome[lock]:-failed} != "current" ]]; then
+    lock_use=0
+    lock_why="${outcome[lock]:-failed}"
+  fi
+
+  # For bundle/update-hook.sh: the copies are those of this version.
+  { mkdir -p -- "$state" && jq -r '.version // ""' "$code/manifest.json" >"$state/synced"; } 2>/dev/null
 
   if (( changed )); then
     omarchy-shell -q shell rescanPlugins >/dev/null 2>&1
@@ -190,6 +433,9 @@ enter() {
   list=$(listed) || return 0
   for id in $(installed_companions); do
     name="${id#"$own".}"
+    # The lock screen: left alone while the session is locked, and seen to
+    # below when it is not to be Liminal's.
+    if [[ $name == "lock" ]] && { (( lock_wait )) || ! (( lock_use )); }; then continue; fi
     if ! wanted "$name"; then
       { is_enabled "$list" "$id" || owed "$id"; } && switch "$id" false
       continue
@@ -218,8 +464,41 @@ enter() {
       echo "liminal: $source is switched off; leaving $id off" >&2
       continue
     fi
+    [[ $name == "lock" ]] && lock_tried=1
     switch "$id" true
   done
+
+  # The lock screen. Not to be Liminal's: Omarchy's own back, if Liminal's
+  # had its place. Liminal's: it has to be on by the shell's record and
+  # answering, or Omarchy's own comes back.
+  if ! (( lock_wait )); then
+    if (( lock_use )); then
+      list=$(listed)
+      if is_enabled "$list" "$lock_id"; then
+        lock_answers || lock_why="enable"
+      elif (( lock_tried )); then
+        lock_why="enable"
+      fi
+      [[ -n $lock_why ]] && lock_use=0
+    fi
+    (( lock_use )) || lock_back
+    if [[ -n $lock_why ]]; then
+      if ! said lock-off "$lock_why $running"; then
+        local because rest="Omarchy's own lock screen is in use."
+        switched_off "$lock_source" && rest="Omarchy's own lock screen is switched off."
+        case "$lock_why" in
+          version) because="It is known to work with Omarchy ${lock_known[*]}, not ${running:-this one}." ;;
+          kept) because="Its folder was changed or is not Liminal's copy." ;;
+          failed) because="Its files could not be copied." ;;
+          *) because="It could not be switched on." ;;
+        esac
+        tell "Liminal's lock screen is off" "$because $rest"
+      fi
+      echo "liminal: the lock screen stays Omarchy's ($lock_why)" >&2
+    else
+      rm -f -- "$state/lock-off" 2>/dev/null
+    fi
+  fi
 
   # A shell that is running keeps the code it has loaded from a folder, and
   # will not load a file added to that folder since. A companion replaced by
@@ -230,16 +509,17 @@ enter() {
 
   # Said once: what becoming the bar changed, and the way back.
   if ! said welcome; then
-    tell "Liminal is now the bar" "The menu, dock, lock screen and window gaps are Liminal's too. To go back: omarchy bar reset"
+    if (( lock_use )); then
+      tell "Liminal is now the bar" "The menu, dock, lock screen and window gaps are Liminal's too. To go back: omarchy bar reset"
+    else
+      tell "Liminal is now the bar" "The menu, dock and window gaps are Liminal's too, the lock screen is not. Undo: omarchy bar reset"
+    fi
   fi
 
   # Said once for each Omarchy release other than the one the companions are
   # copies of: they stand in for Omarchy's own, which may have moved on.
-  local running
-  running=$(omarchy-version 2>/dev/null)
-  running="${running%%-*}"
   if [[ $want != "off" && $running =~ ^[0-9]+(\.[0-9]+)+$ && $running != "$made_for" ]] && ! said omarchy "$running"; then
-    tell "Liminal was made for Omarchy $made_for" "This is Omarchy $running. If the menu, dock or lock screen misbehaves: omarchy bar reset"
+    tell "Liminal was made for Omarchy $made_for" "This is Omarchy $running. If the menu, dock or a picker misbehaves: omarchy bar reset"
   fi
 }
 
@@ -294,7 +574,7 @@ forget() {
 }
 
 leave() {
-  local config="${1:-}" lua="${2:-}" glass="${3:-}" menu="${4:-}" menu_script="${5:-}" try alive=0 id list
+  local config="${1:-}" lua="${2:-}" glass="${3:-}" menu="${4:-}" menu_script="${5:-}" try alive=0 id list sum kept=0
 
   sleep 3
   # A shell that is restarting needs a moment before it answers.
@@ -310,21 +590,34 @@ leave() {
     windows_own "$lua"
     style_out "$glass" "$menu" "$menu_script"
     hook_out
+    lock_back
     companions_off
     exit 0
   fi
 
-  # Removed: the companions go with it, each once it is switched off.
+  # Removed: the companions go with it, each once it is switched off, if it
+  # is a copy Liminal made and nobody has changed. Any other folder of that
+  # name stays, switched off.
   windows_own "$lua"
   style_out "$glass" "$menu" "$menu_script"
   hook_out
+  lock_back
   companions_off
+  tidy
   if list=$(listed); then
     for id in $(installed_companions); do
-      is_enabled "$list" "$id" || rm -rf -- "${plugins:?}/${id:?}"
+      is_enabled "$list" "$id" && continue
+      if ours "$id"; then
+        rm -rf -- "${plugins:?}/${id:?}"
+      else
+        kept=$((kept + 1))
+      fi
     done
     omarchy-shell -q shell rescanPlugins >/dev/null 2>&1
     sleep 1
+    if (( kept )); then
+      tell "Liminal was removed" "$kept plugin folder(s) named $own.* were changed or not Liminal's copies, and were kept."
+    fi
   fi
   heal "$config"
   rm -rf -- "${state:?}"
@@ -333,7 +626,8 @@ leave() {
 }
 
 case "$mode" in
-  enter) enter "${3:-$plugin}" "${4:-on}" "${6:-off}" ;;
+  enter) enter "${3:-$plugin}" "${4:-on}" "${6:-off}" "${7:-}" ;;
+  sum) sum_of "$plugin" ;;
   leave) leave "${3:-}" "${4:-}" "${6:-}" "${7:-}" "${8:-}" ;;
   *) echo "sync.sh: unknown mode $mode" >&2; exit 2 ;;
 esac

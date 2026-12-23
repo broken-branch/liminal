@@ -8,11 +8,13 @@ Running the tests, and what has been checked by hand. Part of [Liminal](../READM
 omarchy plugin validate .
 node tests/palette.test.mjs --table   # the colors picked for every theme
 node tests/logic.test.mjs             # settings, menu rows, Hyprland Lua, who has the bottom panel
-tests/sync.test.sh                    # installing and removing the companions and the update hook
+tests/sync.test.sh                    # installing and removing the companions, the lock screen switch and the update hook
+tests/shipped.sh                      # before a release: adds the companions' checksums to bundle/shipped.sums
 tests/update-hook.test.sh             # what the update hook does after a system update
 tests/look.sh /tmp/liminal-look       # the frame in a window of its own, top bar
 tests/look.sh /tmp/liminal-look left  # left bar
-tests/custom.sh /tmp/liminal-custom   # the Custom style's commands, for real
+tests/custom.sh /tmp/liminal-custom   # the Custom style's commands and the Lock Screen switch, for real
+tests/bundle.sh                       # the frame running bundle/sync.sh, in a quickshell with no way to the desktop
 ```
 
 `tests/logic.test.mjs` runs the plain logic outside the shell: where settings
@@ -21,7 +23,20 @@ the Lua sent to Hyprland (run against a stand-in for Hyprland when `lua` is
 installed), and the rules for which of the menu and pickers has the frame's
 bottom panel. `tests/sync.test.sh` runs `bundle/sync.sh` in a home folder of
 its own against a stand-in for the shell that keeps the shell's rules for
-switching plugins on and off; it takes about a minute.
+switching plugins on and off, and for a lock screen that only ever answers
+whether the session is locked; it takes about two minutes. It covers which
+companion folders are replaced, kept and removed (made by Liminal or not,
+edited or not, copies that fail part-way, folders from 0.10.0 and 0.11.1
+taken from the history) and when Liminal's lock screen is used: off on a new
+install, on by the switch or by `companions`, kept on an upgrade, and handed
+back to Omarchy on an unknown release or when copying or switching on fails.
+Nothing in it locks a screen.
+
+`bundle/shipped.sums` lists the checksum of every companion folder Liminal
+has shipped; `bundle/sync.sh` takes on a folder it has no record of only if
+it is in that list. `tests/shipped.sh` adds the working tree's and the
+history's, and `tests/sync.test.sh` fails if the current ones are missing,
+so run it whenever `companions/` changes.
 `tests/update-hook.test.sh` runs `bundle/update-hook.sh`, the script Update
 Automatically puts among Omarchy's post-update hooks, the way Omarchy runs
 it, against a Liminal cloned from a repository made for the test and
@@ -39,6 +54,14 @@ menu prompts, and calls every command the Custom style adds the way the menu
 does: it checks the settings written, the colors handed to the shell, the
 rows in the menu file and the blur asked for, and saves five pictures of the
 frame. It does not touch the running shell either.
+
+`tests/bundle.sh` runs `bundle/Bundle.qml` in a quickshell of its own with
+no window, a home and runtime folder of its own, and no Wayland, Hyprland or
+session bus to reach, against the same stand-in shell as
+`tests/sync.test.sh`. It checks the frame's half of the lock screen switch:
+that a change of the setting runs the script, and that an upgrade from 0.11.1
+has the frame write the setting the script asks it to. It takes under a
+minute and is not run on GitHub, which has no quickshell.
 
 `bundle/sync.sh enter|leave` is what installs and removes the companions; it
 can be run by hand, and its header says how.
@@ -83,7 +106,8 @@ By eye, in a session of its own, in all three styles:
   the screen; the opacity list; saving, using and removing favorites.
 
 A fresh install, in a session with Omarchy's stock settings and nothing else
-installed: `omarchy plugin add` from this repository, the frame and all eight
+installed (with 0.11.1, when the lock screen still came with the rest):
+`omarchy plugin add` from this repository, the frame and all eight
 companions up, every picker opened, a real lock, an update to a newer
 version, `omarchy bar reset` and `omarchy bar defaults` (after each of which
 Omarchy's own bar, menu and the rest were back), then
@@ -98,6 +122,10 @@ companions and color code.
 
 Not yet checked in a test session, because each needs the real machine:
 
+- The Lock Screen switch turned on and off against the real shell, and a
+  real lock with it: `tests/sync.test.sh` and `tests/bundle.sh` check it
+  against a stand-in for the shell. What has been run for real is the
+  upgrade from 0.11.1 with Liminal's lock screen in use, which keeps it.
 - Unlocking with a password or a fingerprint. The check itself is Omarchy's
   code, unchanged.
 - A lock asked for while the lock screen is on its way out (the lid closed

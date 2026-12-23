@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.broken-branch.liminal.notifications",
   "name": "Liminal Notifications",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "author": "Michael Klund",
   "license": "GPL-3.0-only",
   "description": "Omarchy's notification daemon, with its cards on a panel that grows out of the top right corner of Liminal's frame. Omarchy's own look wherever the frame is not showing.",

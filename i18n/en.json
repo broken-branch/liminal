@@ -3,6 +3,7 @@
   "menu.prompt": "Frame style",
   "menu.battery": "Solid on Battery",
   "menu.update": "Update Automatically",
+  "menu.lock": "Lock Screen",
   "style.solid": "Solid",
   "style.light-glass": "Light Glass",
   "style.dark-glass": "Dark Glass",

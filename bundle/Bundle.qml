@@ -8,9 +8,11 @@
 //
 // Two settings under `liminal` in shell.json's `bar` subtree, both on unless
 // set to false: `companions`, and `flushWindows` (no window gaps, borders or
-// rounding while the frame is up; style/Hypr.js). A third, `autoUpdate`, is
-// off unless set to true: the script keeps bundle/update-hook.sh among
-// Omarchy's post-update hooks while it is on.
+// rounding while the frame is up; style/Hypr.js). Two more are off unless
+// set to true. `autoUpdate`: the script keeps bundle/update-hook.sh among
+// Omarchy's post-update hooks while it is on. `lockScreen`: the lock
+// companion, the one of the eight that `companions` being on does not bring;
+// the script says when Omarchy's own lock screen stays all the same.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -18,6 +20,7 @@ import Quickshell.Io
 import "../style/Hypr.js" as Hypr
 import "../style/MenuEntry.js" as MenuEntry
 import "../style/Palette.js" as Palette
+import "../style/Settings.js" as Settings
 
 Item {
   id: root
@@ -26,13 +29,15 @@ Item {
   property string pluginId: ""
   // The `liminal` object of shell.json's `bar` subtree.
   property var source: ({})
+  // The shell, for the one setting this writes (onKeepLock below).
+  property var shell: null
 
   // "on", "off", or the wanted ones by name: `companions` may be false, or a
   // list such as ["osd", "notifications", "menu", "dock"] to leave one out.
   readonly property string companions: {
     var value = root.source ? root.source.companions : undefined
     if (value === false) return "off"
-    if (!Array.isArray(value)) return "on"
+    if (!Settings.isList(value)) return "on"
     var names = []
     for (var i = 0; i < value.length; i++) {
       var name = String(value[i])
@@ -42,6 +47,8 @@ Item {
   }
   readonly property bool flushWindows: !root.source || root.source.flushWindows !== false
   readonly property bool autoUpdate: !!root.source && root.source.autoUpdate === true
+  // "on", "off" or "unset" (style/Settings.js).
+  readonly property string lockScreen: Settings.lockSetting(root.source)
 
   // Where bundle/ and companions/ are, and the plugin's own folder:
   // the same place unless the code sits in a subfolder of it.
@@ -63,7 +70,8 @@ Item {
       return
     }
     enter.command = ["bash", root.codeDir + "/bundle/sync.sh", "enter", root.pluginDir, root.codeDir,
-      root.companions, root.pluginId, root.autoUpdate ? "on" : "off"]
+      root.companions, root.pluginId, root.autoUpdate ? "on" : "off",
+      root.lockScreen === "unset" ? "" : root.lockScreen]
     enter.running = true
   }
 
@@ -73,6 +81,7 @@ Item {
   onCompanionsChanged: settle.restart()
   onFlushWindowsChanged: settle.restart()
   onAutoUpdateChanged: settle.restart()
+  onLockScreenChanged: settle.restart()
   Component.onCompleted: settle.restart()
 
   Timer {
@@ -96,9 +105,36 @@ Item {
   Process {
     id: enter
 
+    // What the script asks of the frame, one line each.
+    stdout: SplitParser {
+      onRead: function(line) {
+        if (line === "liminal:keep-lock") root.keepLock()
+        else if (line === "liminal:retry") later.restart()
+      }
+    }
     stderr: SplitParser {
       onRead: function(line) { if (line) console.warn(line) }
     }
+  }
+
+  // Liminal's lock screen was in use here before it had a switch, and the
+  // script keeps it on: the setting is written, so the switch shows it and
+  // can turn it off. Only where nothing is set either way.
+  function keepLock() {
+    if (root.lockScreen !== "unset") return
+    if (!root.shell || typeof root.shell.mutateShellConfig !== "function") return
+    root.shell.mutateShellConfig(function(config) {
+      Settings.storeLock(config, true)
+    })
+  }
+
+  // The session was locked, so the script left the lock screen as it was:
+  // once more in a while.
+  Timer {
+    id: later
+
+    interval: 60000
+    onTriggered: root.sync()
   }
 
   Timer {

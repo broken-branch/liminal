@@ -13,6 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The whole history: tests/sync.test.sh takes the companion folders
+          # of earlier releases from it.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -26,7 +30,7 @@ jobs:
         run: node tests/palette.test.mjs
       - name: Settings, menu rows and Hyprland Lua
         run: node tests/logic.test.mjs
-      - name: Installing and removing the companions
+      - name: Installing and removing the companions, and the lock screen switch
         run: tests/sync.test.sh
       - name: The update hook
         run: tests/update-hook.test.sh

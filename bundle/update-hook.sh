@@ -17,17 +17,11 @@ say() { echo "Liminal: $*"; }
 version() { jq -r '.version // ""' "$dir/manifest.json" 2>/dev/null; }
 
 # The companions are copied beside Liminal by its frame once the shell has
-# reloaded it. True when each one installed is the copy the update brought.
+# reloaded it (bundle/sync.sh), which then notes the version it copied from.
+# True when that is the version the update brought.
 companions_current() {
-  local dest name
-  for dest in "$dir".*/; do
-    [[ -f ${dest}manifest.json ]] || continue
-    name=$(basename -- "$dest")
-    name="${name#"$id".}"
-    [[ -d $dir/companions/$name ]] || continue
-    diff -rq -- "$dir/companions/$name" "$dest" >/dev/null 2>&1 || return 1
-  done
-  return 0
+  local noted="${XDG_STATE_HOME:-$HOME/.local/state}/liminal/synced"
+  [[ -f $noted && $(<"$noted") == "$(version)" ]]
 }
 
 update() {

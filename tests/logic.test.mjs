@@ -41,7 +41,7 @@ process.on("exit", () => rmSync(work, { recursive: true, force: true }))
 
 // ---------------------------------------------------------------- settings
 
-const Settings = load("style/Settings.js", ["KEY", "store"])
+const Settings = load("style/Settings.js", ["KEY", "store", "isList", "lockSetting", "storeLock"])
 {
   let config = { bar: { id: "x" } }
   Settings.store(config, "style", "dark-glass", "solid")
@@ -67,6 +67,46 @@ const Settings = load("style/Settings.js", ["KEY", "store"])
   }
 }
 
+// The Lock Screen switch (`lockScreen`), and `companions`, which comes first.
+{
+  const asked = settings => Settings.lockSetting(settings)
+  check(asked(undefined) === "unset" && asked(null) === "unset" && asked({}) === "unset" && asked({ style: "solid" }) === "unset", "lock screen: nothing set says nothing, so a new install keeps Omarchy's")
+  check(asked({ lockScreen: true }) === "on" && asked({ lockScreen: false }) === "off", "lock screen: the switch, on and off")
+  check(asked({ lockScreen: "yes" }) === "unset" && asked({ lockScreen: 1 }) === "unset", "lock screen: only true turns it on")
+  check(asked({ companions: ["osd", "lock"] }) === "on" && asked({ companions: ["lock"], lockScreen: false }) === "on", "lock screen: a list of companions that names lock asks for it")
+  check(asked({ companions: ["osd", "menu"] }) === "off" && asked({ companions: ["osd"], lockScreen: true }) === "off" && asked({ companions: [] }) === "off", "lock screen: a list that does not name it leaves it out, whatever the switch says")
+  check(asked({ companions: false, lockScreen: true }) === "off", "lock screen: companions false hands it back with the rest")
+  check(asked({ companions: true }) === "unset" && asked({ companions: true, lockScreen: true }) === "on", "lock screen: companions true does not bring it by itself")
+
+  check(asked({ companions: { 0: "osd", 1: "lock", length: 2 } }) === "on" && asked({ companions: { 0: "osd", length: 1 } }) === "off", "lock screen: a list that is not an Array (as the shell may hand one over) reads the same")
+  check(Settings.isList([]) && !Settings.isList("lock") && !Settings.isList(null) && !Settings.isList(true) && !Settings.isList({}), "a list is a list, and a word, nothing, true and an object are not")
+
+  let config = { bar: { id: "x" } }
+  Settings.storeLock(config, true)
+  same(config, { bar: { id: "x", liminal: { lockScreen: true } } }, "lock screen: turned on is written")
+  Settings.storeLock(config, false)
+  same(config.bar.liminal, { lockScreen: false }, "lock screen: turned off is written too, not dropped")
+  check(Settings.lockSetting(config.bar.liminal) === "off", "lock screen: and reads as off, not as nothing said")
+
+  config = { bar: { liminal: { style: "dark-glass", companions: ["osd", "menu"] } } }
+  Settings.storeLock(config, true)
+  same(config.bar.liminal, { style: "dark-glass", companions: ["osd", "menu", "lock"], lockScreen: true }, "lock screen: turned on with a list of companions adds lock to the list")
+  check(Settings.lockSetting(config.bar.liminal) === "on", "lock screen: so the list agrees")
+  Settings.storeLock(config, true)
+  same(config.bar.liminal.companions, ["osd", "menu", "lock"], "lock screen: turned on twice names it once")
+  Settings.storeLock(config, false)
+  same(config.bar.liminal, { style: "dark-glass", companions: ["osd", "menu"], lockScreen: false }, "lock screen: turned off takes it out of the list")
+  config = { bar: { liminal: { companions: false } } }
+  Settings.storeLock(config, true)
+  same(config.bar.liminal, { companions: false, lockScreen: true }, "lock screen: companions false is left as it is")
+
+  for (const broken of [null, {}, { bar: null }, { bar: "top" }]) {
+    const before = JSON.stringify(broken)
+    Settings.storeLock(broken, true)
+    check(JSON.stringify(broken) === before, "lock screen: leaves " + before + " alone")
+  }
+}
+
 // -------------------------------------------------------------- menu rows
 
 const Menu = load("style/MenuEntry.js", ["BEGIN", "END", "block", "command"])
@@ -80,10 +120,10 @@ function run(file, blockText) {
   return spawnSync(argv[0], argv.slice(1), { encoding: "utf8" })
 }
 {
-  const plain = { title: "Liminal", solid: "Solid", lightGlass: "Light Glass", darkGlass: "Dark Glass", battery: "Solid on Battery", update: "Update Automatically",
+  const plain = { title: "Liminal", solid: "Solid", lightGlass: "Light Glass", darkGlass: "Dark Glass", battery: "Solid on Battery", update: "Update Automatically", lock: "Lock Screen",
     custom: "Custom", use: "Use Custom Color", pick: "Pick Color from Screen", enter: "Enter Color", glass: "Glass", opacity: "Glass Opacity", save: "Save as Favorite", remove: "Remove Favorite" }
   // A translation is free to hold anything.
-  const awkward = { title: 'Lim"inal $(touch ' + join(work, "pwned") + ')', solid: "So`lid`", lightGlass: "Light\\Glass", darkGlass: "Dark\nGlass", battery: "' ; rm -rf ~ ; '", update: "$(id) `id` \\ \"",
+  const awkward = { title: 'Lim"inal $(touch ' + join(work, "pwned") + ')', solid: "So`lid`", lightGlass: "Light\\Glass", darkGlass: "Dark\nGlass", battery: "' ; rm -rf ~ ; '", update: "$(id) `id` \\ \"", lock: "$(omarchy-shell lock lock) `id`",
     custom: '$(touch ' + join(work, "pwned") + ')', use: "`id`", pick: "Pi\"ck", enter: "En\\ter", glass: "Gl\nass", opacity: "' ; id ; '", save: "Sa$ve", remove: "Re;move" }
   // So are the labels of the favourites' rows.
   const plainFavorites = ["#dedacf", "#17212b, glass 60%"]
@@ -91,12 +131,14 @@ function run(file, blockText) {
   const styleRows = ["appearance.liminal", "appearance.liminal.solid", "appearance.liminal.light-glass", "appearance.liminal.dark-glass"]
   const customRows = ["appearance.liminal.custom", "appearance.liminal.custom.use", "appearance.liminal.custom.pick", "appearance.liminal.custom.enter",
     "appearance.liminal.custom.glass", "appearance.liminal.custom.opacity", "appearance.liminal.custom.save"]
-  const fixedAction = /^omarchy-shell -q liminal (set (solid|light-glass|dark-glass|custom)|setBattery toggle|setAutoUpdate toggle|pick|enter|setGlass toggle|opacityMenu|saveFavorite|removeFavoriteMenu|useFavorite \d+)$/
-  const fixedCheck = /^\[\[ \$\(omarchy-shell liminal (get|glass|battery|autoUpdate|favorite) 2>\/dev\/null\) == "(solid|light-glass|dark-glass|custom|on|\d+)" \]\]$/
+  const fixedAction = /^omarchy-shell -q liminal (set (solid|light-glass|dark-glass|custom)|setBattery toggle|setAutoUpdate toggle|setLockScreen toggle|pick|enter|setGlass toggle|opacityMenu|saveFavorite|removeFavoriteMenu|useFavorite \d+)$/
+  const fixedCheck = /^\[\[ \$\(omarchy-shell liminal (get|glass|battery|autoUpdate|lockScreen|favorite) 2>\/dev\/null\) == "(solid|light-glass|dark-glass|custom|on|\d+)" \]\]$/
 
   {
     const rows = parseMenu("{\n" + Menu.block(plain) + "\n}")
-    same(Object.keys(rows), styleRows.concat(customRows, ["appearance.liminal.battery", "appearance.liminal.update"]), "no favourites: the styles, the Custom rows, the battery row and the update row")
+    same(Object.keys(rows), styleRows.concat(customRows, ["appearance.liminal.battery", "appearance.liminal.update", "appearance.liminal.lock"]), "no favourites: the styles, the Custom rows, the battery row, the update row and the lock screen row")
+    check(rows["appearance.liminal.lock"].label === "Lock Screen" && rows["appearance.liminal.lock"].action === "omarchy-shell -q liminal setLockScreen toggle" && rows["appearance.liminal.lock"].checked === '[[ $(omarchy-shell liminal lockScreen 2>/dev/null) == "on" ]]', "Lock Screen is a switch: its row toggles the setting and is checked while it is on")
+    check(!Object.values(rows).some(row => /(^|\s)lock lock(\s|$)/.test(String(row.action || "") + " " + String(row.checked || ""))), "no row locks the screen")
     check(rows["appearance.liminal.update"].label === "Update Automatically" && rows["appearance.liminal.update"].action === "omarchy-shell -q liminal setAutoUpdate toggle" && rows["appearance.liminal.update"].checked === '[[ $(omarchy-shell liminal autoUpdate 2>/dev/null) == "on" ]]', "Update Automatically is a switch: its row toggles it and is checked while it is on")
     check(!rows["appearance.liminal.custom"].action && rows["appearance.liminal.custom.use"].action === "omarchy-shell -q liminal set custom", "Custom is a submenu, and its first row switches to it")
   }
@@ -108,7 +150,7 @@ function run(file, blockText) {
     check(lines.slice(1, -1).every(line => line.endsWith(",")), name + ": every row is one line that ends in a comma")
     const rows = parseMenu("{\n" + block + "\n}")
     const favoriteRows = favorites.map((_, index) => "appearance.liminal.custom.favorite-" + index)
-    same(Object.keys(rows), styleRows.concat(customRows, favoriteRows, ["appearance.liminal.custom.remove", "appearance.liminal.battery", "appearance.liminal.update"]), name + ": the styles, the Custom rows, a row per favourite, the battery row and the update row")
+    same(Object.keys(rows), styleRows.concat(customRows, favoriteRows, ["appearance.liminal.custom.remove", "appearance.liminal.battery", "appearance.liminal.update", "appearance.liminal.lock"]), name + ": the styles, the Custom rows, a row per favourite, the battery row, the update row and the lock screen row")
     check(rows["appearance.liminal"].label === labels.title && rows["appearance.liminal.dark-glass"].label === labels.darkGlass && rows["appearance.liminal.custom.save"].label === labels.save, name + ": labels come through unchanged")
     check(favorites.every((label, index) => rows[favoriteRows[index]].label === label && rows[favoriteRows[index]].action === "omarchy-shell -q liminal useFavorite " + index), name + ": a favourite's row carries its label and runs it by its place in the list")
     check(Object.values(rows).every(row => !row.action || fixedAction.test(row.action)), name + ": actions are fixed commands, with nothing from a label in them")

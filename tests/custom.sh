@@ -317,6 +317,16 @@ settle
 check "no favourites left: no rows for them, and none to remove" "$(menu_rows '[keys[] | select(test("favorite-|remove"))] | length')" "0"
 check "the menu file still reads as a menu, with the Custom rows" "$(menu_rows '[keys[] | select(test("^appearance.liminal.custom"))] | length')" "7"
 
+# The Lock Screen switch: a setting and its row in the menu. Nothing here
+# locks, and nothing of Liminal's lock screen is loaded.
+check "the lock screen switch starts off" "$(call liminal lockScreen)" "off"
+check "its row is in the menu, and toggles the setting" "$(menu_rows '."appearance.liminal.lock" | .label + " | " + .action')" "Lock Screen | omarchy-shell -q liminal setLockScreen toggle"
+check "switched on" "$(call liminal setLockScreen on; settle; call liminal lockScreen)" $'on\non'
+check "the setting is written" "$(settings | jq -c .lockScreen) $(status .lockScreen)" "true true"
+check "toggled off" "$(call liminal setLockScreen toggle; settle; call liminal lockScreen)" $'off\noff'
+check "off is written too, not dropped" "$(settings | jq -c .lockScreen)" "false"
+check "anything but on, off and toggle is refused" "$(call liminal setLockScreen 'on; id'; call liminal lockScreen)" $'one of: on, off, toggle\noff'
+
 problems=$(grep -E "WARN|ERROR" "$work/log" | grep -F -e "$plugin" | sed -E 's/^ *(WARN|ERROR)[^:]*: //' | sort -u | head -20)
 kill "$pid" 2>/dev/null
 pid=""

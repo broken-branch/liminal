@@ -18,6 +18,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 export HOME="$work/home"
+unset XDG_STATE_HOME
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 plugins="$HOME/.config/omarchy/plugins"
@@ -35,6 +36,12 @@ case "$1 $2" in
     dir="$HOME/.config/omarchy/plugins/$3"
     git -C "$dir" fetch --quiet origin HEAD && git -C "$dir" merge --quiet --ff-only FETCH_HEAD >/dev/null 2>&1 || exit 1
     echo "Updated $3."
+    # The frame's part (bundle/sync.sh): the companions copied in from the
+    # new version, and that version noted.
+    if [[ ! -e $HOME/frame-is-slow ]]; then
+      mkdir -p "$HOME/.local/state/liminal"
+      jq -r .version "$dir/manifest.json" >"$HOME/.local/state/liminal/synced"
+    fi
     ;;
   "restart shell") ;;
   *) exit 1 ;;
@@ -63,7 +70,7 @@ publish() {
 # A Liminal at 1.0.0, installed the way `omarchy plugin add` does, with the
 # hook written the way bundle/sync.sh writes it.
 fresh() {
-  rm -rf "$origin" "$dir" "$HOME"/*.log "$HOME/update-fails" "$HOME/shell-is-down"
+  rm -rf "$origin" "$dir" "$HOME"/*.log "$HOME/update-fails" "$HOME/shell-is-down" "$HOME/frame-is-slow" "$HOME/.local/state/liminal"
   mkdir -p "$origin" && git -C "$origin" init --quiet -b main
   publish 1.0.0
   git clone --quiet "$origin" "$dir"
@@ -86,6 +93,19 @@ run
 check "$status" "0" "a new version: ends well"
 check "$(version)" "1.0.1" "a new version: installed"
 check "$(asked)" "plugin update $id --yes;restart shell;" "a new version: updated with Omarchy's own command, then the shell restarted, once"
+
+# The frame has not copied the companions in yet: the restart waits for it,
+# half a minute at most.
+fresh
+publish 1.0.1
+touch "$HOME/frame-is-slow"
+( sleep 4; mkdir -p "$HOME/.local/state/liminal"; echo 1.0.1 >"$HOME/.local/state/liminal/synced" ) &
+started=$SECONDS
+run
+wait
+took=$((SECONDS - started))
+check "$(asked)" "plugin update $id --yes;restart shell;" "the frame still copying: the shell is restarted all the same"
+check "$(( took >= 3 && took < 20 ))" "1" "the frame still copying: once it has noted the new version, not before"
 
 fresh
 echo "more" >>"$origin/code.qml" && git -C "$origin" commit --quiet -am "same version"

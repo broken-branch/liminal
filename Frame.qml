@@ -61,6 +61,7 @@ Item {
   Bundle {
     pluginId: root.manifest && root.manifest.id ? String(root.manifest.id) : ""
     source: root.ownConfig
+    shell: root.shell
   }
 
   BarApi {

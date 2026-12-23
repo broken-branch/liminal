@@ -17,7 +17,7 @@ function row(id, fields) {
   return "  " + JSON.stringify(id) + ": " + JSON.stringify(fields) + ","
 }
 
-// labels: { title, solid, lightGlass, darkGlass, battery, update, custom, use,
+// labels: { title, solid, lightGlass, darkGlass, battery, update, lock, custom, use,
 // pick, enter, glass, opacity, save, remove }, already translated. The menu shows
 // a row's label and nothing else of it, so the colour and opacity in use are
 // part of the enter and opacity labels.
@@ -86,6 +86,13 @@ function block(labels, favorites) {
       label: labels.update,
       checked: '[[ $(omarchy-shell liminal autoUpdate 2>/dev/null) == "on" ]]',
       action: "omarchy-shell -q liminal setAutoUpdate toggle"
+    }),
+    // Liminal's lock screen in place of Omarchy's own: off unless turned on.
+    row("appearance.liminal.lock", {
+      icon: "\u{F033E}",
+      label: labels.lock,
+      checked: '[[ $(omarchy-shell liminal lockScreen 2>/dev/null) == "on" ]]',
+      action: "omarchy-shell -q liminal setLockScreen toggle"
     }),
     "  " + END
   )

@@ -22,10 +22,14 @@ One install, and all of it comes together:
   a separate card.
 - **Everything else grows out of the frame too.** The on-screen display
   slides out of the right edge, notifications sit on a panel in the top right
-  corner, the menu stands on the bottom edge, the dock hides into it, and the
-  lock screen is a card inside the frame. The emoji picker, the clipboard
-  manager, the reminder prompt and the dock's grid of apps slide up out of the
-  bottom edge the way the menu does. What they hold and do is Omarchy's.
+  corner, the menu stands on the bottom edge and the dock hides into it. The
+  emoji picker, the clipboard manager, the reminder prompt and the dock's
+  grid of apps slide up out of the bottom edge the way the menu does. What
+  they hold and do is Omarchy's.
+- **A lock screen, if you want it.** A card inside the frame, with the clock
+  and password field between cards for the system, media, usage and
+  notifications. It is off unless you turn it on, and until then the lock
+  screen is Omarchy's own: [The lock screen](#the-lock-screen) below.
 - **Three styles and a color of your own**, picked from the Omarchy menu,
   with an option to fall back to solid on battery. Password prompts and
   tooltips take the same colors.
@@ -34,6 +38,9 @@ One install, and all of it comes together:
   windows keep their border, since it is all that sets them apart.
 
 ![A hover popout, a panel, a notification, the on-screen display, the menu, two windows flush to the frame, then light glass, dark glass and two custom colors, then Tokyo Night and Rose Pine](preview.gif)
+
+The lock screen in the first picture is the optional one: a new install
+keeps Omarchy's own lock screen until Lock Screen is switched on.
 
 Liminal works with any theme. The preview shows it on
 [Rainy Glass](https://github.com/broken-branch/omarchy-rainy-glass-theme),
@@ -51,12 +58,40 @@ Enabling it makes it the bar. It starts in **solid**. In its first few
 seconds it also sets up what comes with it, and the first time it tells you
 so in a notification, with the command that undoes it:
 
-- Eight small plugins appear beside it in `~/.config/omarchy/plugins/`, named
+- Seven small plugins appear beside it in `~/.config/omarchy/plugins/`, named
   `io.github.broken-branch.liminal.osd`, `.notifications`, `.menu`, `.dock`,
-  `.lock`, `.emojis`, `.reminders` and `.clipboard`, and are switched on.
-  [Why eight](#why-the-companions-are-plugins-of-their-own) is below.
+  `.emojis`, `.reminders` and `.clipboard`, and are switched on.
+  [Why they are separate plugins](#why-the-companions-are-plugins-of-their-own)
+  is below.
 - Hyprland's window gaps, borders and rounding go to zero. See
   [Windows flush to the frame](#windows-flush-to-the-frame).
+
+The lock screen is not one of them: it stays Omarchy's own.
+
+### The lock screen
+
+Liminal has a lock screen of its own, an eighth plugin
+(`io.github.broken-branch.liminal.lock`). **It is off unless you turn it
+on**: **Appearance > Liminal > Lock Screen** in the Omarchy menu, or
+`omarchy-shell liminal setLockScreen on` (`off` and `toggle` too;
+`omarchy-shell liminal lockScreen` says which it is). Neither locks the
+screen; they only choose whose lock screen is used the next time it locks.
+
+Even switched on, Liminal's lock screen is used only when all of this holds.
+Otherwise Omarchy's own stays, or is put back, and a notification says why:
+
+- This Omarchy is a release Liminal's lock screen is known to work with.
+  Today that is 4.6.1. After an Omarchy update to a release it does not know,
+  Omarchy's own lock screen is back the next time the shell starts, until a
+  Liminal that knows that release is installed.
+- Its folder could be copied in, and is the copy this Liminal carries.
+- The shell switched it on, and a lock screen answers afterwards.
+
+Nothing about the lock screen is changed while the session is locked.
+
+If you used Liminal 0.11.1 or earlier, where the lock screen came with the
+rest, it stays on: the first start after the update turns the setting on for
+you, and the switch turns it off.
 
 ## Update
 
@@ -206,6 +241,7 @@ are optional:
 | `favorites` | none | Custom looks kept as favorites: a list of the same, up to twelve. The menu sets it |
 | `solidOnBattery` | false | Solid while on battery. The menu sets it |
 | `autoUpdate` | false | Update Liminal after each Omarchy system update. The menu sets it |
+| `lockScreen` | false | Liminal's lock screen in place of Omarchy's own, on an Omarchy release it is known to work with. The menu sets it |
 | `edge` | "top" | The edge the bar is on: `"top"` or `"left"` |
 | `thickness` | 10 | Frame width on the edges the bar is not on, 1 to 64 |
 | `rounding` | 25 | Radius of the frame's inner corners, 0 to 200 |
@@ -216,7 +252,7 @@ are optional:
 | `deformScale` | 1 | How far a moving popout stretches, 0 to 10; 0 for none |
 | `shadow` | true | Soft shadow under the frame |
 | `lockBackground` | "solid" | Behind the lock screen's card: `"solid"`, the theme's background color; `"screen"`, the screen as it was, blurred; `"wallpaper"`, the wallpaper, blurred |
-| `companions` | true | Draw the on-screen display, notifications, menu, dock, lock screen, emoji picker, reminder prompt and clipboard manager inside the frame. `false` hands them all back to Omarchy; a list keeps only those named, from `osd`, `notifications`, `menu`, `dock`, `lock`, `emojis`, `reminders` and `clipboard`, so one without `"lock"` leaves the lock screen Omarchy's |
+| `companions` | true | Draw the on-screen display, notifications, menu, dock, emoji picker, reminder prompt and clipboard manager inside the frame; the lock screen has its own switch, `lockScreen`. `false` hands them all back to Omarchy, the lock screen too. A list keeps exactly those named, from `osd`, `notifications`, `menu`, `dock`, `lock`, `emojis`, `reminders` and `clipboard`: one that names `"lock"` asks for Liminal's lock screen as the switch does, and one without it leaves the lock screen Omarchy's |
 | `flushWindows` | true | No window gaps, borders or rounding while the frame is up, except on floating windows. `false` leaves Hyprland's own |
 | `vpn` | true | Show the VPN button |
 | `vpnToggle` | "" | Shell command a click on the VPN button runs |
@@ -245,10 +281,19 @@ To keep your own gaps, borders and corners, set `"flushWindows": false` under
 
 Said plainly, for anyone deciding whether to install or list it:
 
-- **It installs eight more plugins.** Enabling Liminal copies the eight folders
-  in `companions/` into `~/.config/omarchy/plugins/` and switches them on.
-  They are in this repository, not downloaded; nothing is fetched from the
-  network at any point.
+- **It installs seven more plugins, eight with its lock screen.** Enabling
+  Liminal copies seven of the eight folders in `companions/` into
+  `~/.config/omarchy/plugins/` and switches them on; the eighth, the lock
+  screen, only once you switch it on. They are in this repository, not
+  downloaded; nothing is fetched from the network at any point.
+- **It only replaces or removes folders it made.** Liminal keeps a record of
+  each companion folder it copied in, with a checksum of its contents
+  (`~/.local/state/liminal/copies/`). On an update or a removal, a folder is
+  replaced or deleted only if it is on that record and its contents still
+  match. One you have edited, or a plugin of the same name you installed
+  yourself, is left exactly as it is, and a notification says so once. A
+  new copy is made beside the old one, checked, and then moved into its
+  place, so a copy that fails leaves the old one working.
 - **The companions stand in for Omarchy's own.** Each carries
   `omarchy.clonedFrom` in its manifest, which is how the shell sends its
   menu, on-screen display, notification, dock, lock, emoji, reminder and
@@ -262,13 +307,14 @@ Said plainly, for anyone deciding whether to install or list it:
   Omarchy expects of its own. `omarchy bar reset` goes back to Omarchy's
   own bar and the rest; to hand back only some of them until Liminal
   catches up, use `companions` (see [Settings](#settings)).
-- **The lock screen.** The lock companion is Omarchy 4.6.1's lock screen with
-  a different view on top. Locking, the password check and the fingerprint
-  reader are Omarchy's code, unchanged, and the password never leaves it. If
-  the view fails to load, Omarchy's own is drawn. A stand-in for the lock
-  screen is given the shell's authentication service, which ordinary plugins
-  are not; to keep Omarchy's own lock screen, leave `"lock"` out of
-  `companions` (see [Settings](#settings)).
+- **The lock screen is opt-in.** Omarchy's own lock screen stays unless you
+  switch Liminal's on, and then only on an Omarchy release it is known to
+  work with ([The lock screen](#the-lock-screen)). The lock companion is
+  Omarchy 4.6.1's lock screen with a different view on top. Locking, the
+  password check and the fingerprint reader are Omarchy's code, unchanged,
+  and the password never leaves it. If the view fails to load, Omarchy's own
+  is drawn. A stand-in for the lock screen is given the shell's
+  authentication service, which ordinary plugins are not.
 - **It reaches into Omarchy's panels.** The panel a bar widget opens is made
   part of the frame by clearing that panel's own background and border
   (`bar/BarApi.qml`). Omarchy has no setting for this. Where it does not find
@@ -276,10 +322,11 @@ Said plainly, for anyone deciding whether to install or list it:
 - **It changes things outside its folder**, all listed under
   [What it changes](#what-it-changes) and all undone on removal: Hyprland's
   blur and window gaps at run time, a marked block in your menu extension
-  file, the shell's record of the eight companions, and, only while Update
+  file, the shell's record of the companions, and, only while Update
   Automatically is on, one post-update hook.
-- **It runs commands.** For its own work: `bash`, `jq`, `awk`, `grep`, `diff`,
-  `cp`, `rm`, `mkdir`, `mktemp`, `cmp`, `cat`, `sleep`, `hyprctl`,
+- **It runs commands.** For its own work: `bash`, `jq`, `awk`, `grep`, `find`,
+  `sort`, `xargs`, `sha256sum`, `cut`, `cp`, `mv`, `rm`, `chmod`, `mkdir`,
+  `mktemp`, `cmp`, `cat`, `sleep`, `hyprctl`,
   `hyprpicker`, `setpriv`, `omarchy-shell`, `omarchy-version`,
   `omarchy-notification-send`, `omarchy-menu-select` and
   `omarchy-menu-input`, with arguments it builds itself. While Update
@@ -301,13 +348,14 @@ Omarchy sends "open the menu", "show this on-screen display", "lock" and
 every notification to its built-in plugin of that name, or to one plugin that
 stands in for that built-in. A plugin says which built-in it stands in for
 with one field in its manifest, and the field holds one name. So one plugin
-can take the place of one built-in, and the frame needs eight: the on-screen
-display, notifications, menu, dock, lock screen, emoji picker, reminder prompt
-and clipboard manager.
+can take the place of one built-in, and the frame needs seven: the on-screen
+display, notifications, menu, dock, emoji picker, reminder prompt and
+clipboard manager. The lock screen, where you switch it on, is an eighth.
 
 The way round it: Liminal carries the eight in `companions/` and, when it
 becomes the bar, copies them into the plugins folder beside itself and
-switches them on. Each is Omarchy's own plugin with the drawing changed, so
+switches them on, the lock screen only if it is
+[asked for and may be used](#the-lock-screen). Each is Omarchy's own plugin with the drawing changed, so
 what they do is unchanged: the same menu entries, the same notification
 rules, the same locking and authentication, and the same clipboard history,
 kept by Omarchy's own scripts in the same place. Where the frame is not showing
@@ -357,14 +405,21 @@ next time.
   Liminal again puts the script back. No other hook is touched, and a file
   of that name that is not Liminal's is left as it is.
 - **Its settings**, under `bar.liminal` in `shell.json`. Only what differs
-  from the defaults is written.
-- **A note of what it has told you**, in `~/.local/state/liminal/`: two
-  small files, so that the first-time notification and the one about a
-  different Omarchy release are shown once. Removed with the plugin.
-- **Eight plugin folders** beside its own, and the shell's record of them in
-  `shell.json` (`plugins`, `disabledPlugins`, `cloneSourceRestores`, and the
-  menu button in `bar.layout`). The folders are Liminal's doing; the record
-  is the shell's, the same as for any plugin switched on.
+  from the defaults is written, except `lockScreen`, which is written as
+  `false` too once the switch has been used.
+- **Its own notes**, in `~/.local/state/liminal/`: a few small files. What it
+  has told you, so that each notification is shown once; the record of the
+  companion folders it made (`copies/`, a checksum each); whether this
+  machine had Liminal's lock screen before it became a switch; and the
+  version the companions were last copied from. Removed with the plugin.
+- **Seven plugin folders** beside its own, eight with the lock screen, and
+  the shell's record of them in `shell.json` (`plugins`, `disabledPlugins`,
+  `cloneSourceRestores`, and the menu button in `bar.layout`). The folders
+  are Liminal's doing; the record is the shell's, the same as for any plugin
+  switched on. A folder of one of those names that Liminal did not make, or
+  that was changed after it did, is never written to or deleted; while
+  Liminal is the bar it is still switched on and off with the others, except
+  the lock screen's, which is only used as the copy Liminal carries.
 
 ## Remove
 
@@ -374,14 +429,17 @@ omarchy plugin remove io.github.broken-branch.liminal
 
 Omarchy's own bar, on-screen display, notifications, menu, dock, lock screen
 and pickers are back within a few seconds, with no restart, in the theme's own
-colors, and your own window gaps, borders and rounding. The eight companion
+colors, and your own window gaps, borders and rounding. The companion
 folders, the menu rows, the blur rules, the `bar.liminal` settings and, if
-Update Automatically was on, its post-update hook go too.
+Update Automatically was on, its post-update hook go too. A companion folder
+you have edited, or one Liminal did not make, is switched off but not
+deleted, and a notification says how many were kept; delete those yourself
+if you do not want them.
 
 That clean-up is done by Liminal's frame as it is unloaded, so it happens
 when Liminal is the bar at the time. Removed while another bar is in use, the
-eight companion folders (switched off), the `bar.liminal` settings and
-`~/.local/state/liminal/` stay; delete the eight
+companion folders (switched off), the `bar.liminal` settings and
+`~/.local/state/liminal/` stay; delete the
 `io.github.broken-branch.liminal.*` folders in `~/.config/omarchy/plugins/`.
 
 `omarchy plugin disable io.github.broken-branch.liminal`, `omarchy bar reset`
@@ -390,15 +448,18 @@ keep the files. The first two keep your settings; `omarchy bar defaults`
 resets the whole `bar` subtree, Liminal's settings with it.
 
 Removing it while the shell is not running leaves its pieces behind, because
-nothing of Liminal's runs then. To clear them by hand: remove the eight
+nothing of Liminal's runs then. To clear them by hand: remove the
 `io.github.broken-branch.liminal.*` plugins with `omarchy plugin remove`
 (it keeps a hidden backup copy of each folder, which can be deleted too),
 and delete the lines from `// liminal:begin` to `// liminal:end` in
 `~/.config/omarchy/extensions/omarchy-menu.jsonc`. If Update Automatically
 was on, delete `~/.config/omarchy/hooks/post-update.d/liminal-update`; left
 there, it deletes itself at the next system update. The blur rules go with the
-next `hyprctl reload`. `~/.local/state/liminal/`, where Liminal notes which
-notifications it has already shown, can be deleted.
+next `hyprctl reload`. `~/.local/state/liminal/`, Liminal's own notes, can be
+deleted once the plugin is gone. Deleted while Liminal is installed, its
+record of the companion folders goes with it: folders that are still the
+copies Liminal shipped are taken back onto the record, and any other is from
+then on treated as yours.
 
 ## Good to know
 
@@ -408,8 +469,14 @@ notifications it has already shown, can be deleted.
   border. Omarchy has no setting for that, so Liminal reaches into the open
   panel to do it. If a later Omarchy builds its panels differently, they show
   as Omarchy's own cards again and nothing else breaks.
-- The companions show in `omarchy plugin list` as eight plugins. Leave them to
-  Liminal: it switches them on and off with the frame.
+- The companions show in `omarchy plugin list` as seven plugins, eight with
+  the lock screen. Leave them to Liminal: it switches them on and off with
+  the frame.
+- To change a companion, edit its folder in `~/.config/omarchy/plugins/`:
+  from then on Liminal treats it as yours and no update replaces it, which
+  also means it no longer gets Liminal's fixes. Delete the folder to get
+  Liminal's copy back. An edited lock screen folder is kept but not used;
+  Omarchy's own lock screen is used instead.
 - Three things stay Omarchy's own cards in the middle of the screen: the
   password and fingerprint prompt (a plugin from outside Omarchy is not given
   authentication, and should not be), the image picker and the full-screen
@@ -421,7 +488,7 @@ notifications it has already shown, can be deleted.
   glass styles the bar stays glass above it.
 - A companion switched off on its own with `omarchy plugin disable` comes back
   the next time the frame loads. To keep one off, leave its name out of the
-  `companions` setting.
+  `companions` setting. The lock screen goes by its switch.
 - The menu, the pickers and the dock's app grid share the frame's bottom
   edge, one at a time: opening one closes the one that was out.
 - A theme that blurs behind the bar or frame itself, with layer rules of its

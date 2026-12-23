@@ -59,6 +59,11 @@ Item {
   // updates Liminal after each system update. Off unless turned on.
   property bool autoUpdate: false
 
+  // Lock Screen: `lockScreen` in the settings. While it is on, and this
+  // Omarchy is one Liminal's lock screen is known to work with,
+  // bundle/sync.sh has it stand in for Omarchy's own. Off unless turned on.
+  property bool lockScreen: false
+
   // The Custom style's look, { color, glass, opacity }, and the looks kept
   // as favourites: `custom` and `favorites` in the settings (Custom.js).
   property var custom: Custom.normalize(null)
@@ -169,6 +174,7 @@ Item {
     var settings = root.source && typeof root.source === "object" ? root.source : ({})
     root.solidOnBattery = settings.solidOnBattery === true
     root.autoUpdate = settings.autoUpdate === true
+    root.lockScreen = Settings.lockSetting(settings) === "on"
     // Assigned only when they differ, so reading back what was just saved
     // does not restyle the shell a second time.
     var custom = Custom.normalize(settings.custom)
@@ -206,6 +212,13 @@ Item {
   function setAutoUpdate(on) {
     root.autoUpdate = on
     root.save("autoUpdate", on, false)
+  }
+
+  function setLockScreen(on) {
+    if (!root.shell || typeof root.shell.mutateShellConfig !== "function") return
+    root.shell.mutateShellConfig(function(config) {
+      Settings.storeLock(config, on)
+    })
   }
 
   // ---------------------------------------------------------------- custom
@@ -442,6 +455,7 @@ Item {
       darkGlass: root.styleLabel("dark-glass"),
       battery: strings.t("menu.battery"),
       update: strings.t("menu.update"),
+      lock: strings.t("menu.lock"),
       custom: root.styleLabel(Palette.CUSTOM),
       use: strings.t("custom.use"),
       pick: strings.t("custom.pick"),
@@ -564,6 +578,22 @@ Item {
       return root.autoUpdate ? "on" : "off"
     }
 
+    // Lock Screen, Liminal's in place of Omarchy's own: "on" or "off". This
+    // is the switch; it locks nothing.
+    function lockScreen(): string {
+      return root.lockScreen ? "on" : "off"
+    }
+
+    function setLockScreen(value: string): string {
+      if (value !== "on" && value !== "off" && value !== "toggle") return "one of: on, off, toggle"
+      var on = value === "toggle" ? !root.lockScreen : value === "on"
+      root.setLockScreen(on)
+      // With `companions` false every companion is Omarchy's, this one too.
+      var settings = root.source && typeof root.source === "object" ? root.source : ({})
+      if (on && settings.companions === false) return "off: companions is false in the settings"
+      return on ? "on" : "off"
+    }
+
     // The Custom style's colour, "#rrggbb", or nothing before one is picked.
     function color(): string {
       return root.custom.color
@@ -654,6 +684,7 @@ Item {
         solidOnBattery: root.solidOnBattery,
         onBattery: root.onBattery,
         autoUpdate: root.autoUpdate,
+        lockScreen: root.lockScreen,
         custom: root.custom,
         supported: root.supported,
         blur: root.blurAvailable,
