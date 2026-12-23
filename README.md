@@ -69,6 +69,17 @@ The restart is needed because a running shell keeps the code it has already
 loaded from a plugin's folder. Liminal reminds you with a notification when
 it finds it has been updated.
 
+Liminal can also do this itself after each Omarchy system update. **It is off
+unless you turn it on**: **Appearance > Liminal > Update Automatically** in
+the Omarchy menu, or `omarchy-shell liminal setAutoUpdate on`. While it is
+on, `omarchy update` ends by running the same
+`omarchy plugin update io.github.broken-branch.liminal --yes`, and the shell
+is restarted only if that brought a new version of Liminal. If the update
+cannot be fetched or does not go through, Liminal stays as it was and the
+system update carries on. A Liminal you are working on is left alone: a
+linked folder, one with changed files, or one with commits of its own.
+[What it changes](#what-it-changes) says what this puts on your machine.
+
 ## Use
 
 Open the Omarchy menu and go to **Appearance > Liminal**. Pick Solid, Light
@@ -106,6 +117,10 @@ custom color that is glass stays your color and is drawn solid. It is
 off by default. [What glass costs](docs/colors-and-glass.md#what-glass-costs) has the numbers behind
 it.
 
+**Update Automatically**, in the same menu, updates Liminal after each
+Omarchy system update; it has a check mark while it is on. It is off unless
+you turn it on. [Update](#update) says what it does.
+
 From a terminal or a keybinding:
 
 | Command | Does |
@@ -127,6 +142,8 @@ From a terminal or a keybinding:
 | `omarchy-shell liminal removeFavorite <n>` | Takes that favorite off the list |
 | `omarchy-shell liminal battery` | Prints `on` or `off` for Solid on Battery |
 | `omarchy-shell liminal setBattery on\|off\|toggle` | Changes it |
+| `omarchy-shell liminal autoUpdate` | Prints `on` or `off` for Update Automatically |
+| `omarchy-shell liminal setAutoUpdate on\|off\|toggle` | Changes it |
 | `omarchy-shell liminal status` | Prints the colors, opacities and contrast in use, as JSON |
 
 A keybinding, in `~/.config/hypr/bindings.lua`:
@@ -188,6 +205,7 @@ are optional:
 | `custom` | none | The Custom style's look: `{ "color": "#dedacf", "glass": true, "opacity": 0.7 }`. `glass` and `opacity` are optional. The menu sets it |
 | `favorites` | none | Custom looks kept as favorites: a list of the same, up to twelve. The menu sets it |
 | `solidOnBattery` | false | Solid while on battery. The menu sets it |
+| `autoUpdate` | false | Update Liminal after each Omarchy system update. The menu sets it |
 | `edge` | "top" | The edge the bar is on: `"top"` or `"left"` |
 | `thickness` | 10 | Frame width on the edges the bar is not on, 1 to 64 |
 | `rounding` | 25 | Radius of the frame's inner corners, 0 to 200 |
@@ -258,12 +276,16 @@ Said plainly, for anyone deciding whether to install or list it:
 - **It changes things outside its folder**, all listed under
   [What it changes](#what-it-changes) and all undone on removal: Hyprland's
   blur and window gaps at run time, a marked block in your menu extension
-  file, and the shell's record of the eight companions.
+  file, the shell's record of the eight companions, and, only while Update
+  Automatically is on, one post-update hook.
 - **It runs commands.** For its own work: `bash`, `jq`, `awk`, `grep`, `diff`,
   `cp`, `rm`, `mkdir`, `mktemp`, `cmp`, `cat`, `sleep`, `hyprctl`,
   `hyprpicker`, `setpriv`, `omarchy-shell`, `omarchy-version`,
   `omarchy-notification-send`, `omarchy-menu-select` and
-  `omarchy-menu-input`, with arguments it builds itself. For the bar: `ip` to see VPN links, `nmcli connection show` to
+  `omarchy-menu-input`, with arguments it builds itself. While Update
+  Automatically is on, its post-update hook runs `git`, `timeout`,
+  `omarchy plugin update` and, after a new version, `omarchy restart shell`.
+  For the bar: `ip` to see VPN links, `nmcli connection show` to
   see a VPN that is connecting, and `nmcli` or your VPN client's own command
   when you click the VPN button. For the camera mark:
   `find` over `/proc/*/fd` to see whether any of your programs has a
@@ -327,6 +349,13 @@ next time.
   of the two lines goes missing, Liminal leaves the file exactly as it is
   and says so in the shell's log, rather than guess which rows are yours.
   Delete what is left of the block and it is written again.
+- **One post-update hook, only while Update Automatically is on.** It is off
+  unless you turn it on, and then Liminal writes one small script,
+  `~/.config/omarchy/hooks/post-update.d/liminal-update`, which Omarchy runs
+  late in `omarchy update`. Turning the switch off deletes it, and so does
+  disabling or removing Liminal; disabling keeps the setting, so enabling
+  Liminal again puts the script back. No other hook is touched, and a file
+  of that name that is not Liminal's is left as it is.
 - **Its settings**, under `bar.liminal` in `shell.json`. Only what differs
   from the defaults is written.
 - **A note of what it has told you**, in `~/.local/state/liminal/`: two
@@ -346,7 +375,8 @@ omarchy plugin remove io.github.broken-branch.liminal
 Omarchy's own bar, on-screen display, notifications, menu, dock, lock screen
 and pickers are back within a few seconds, with no restart, in the theme's own
 colors, and your own window gaps, borders and rounding. The eight companion
-folders, the menu rows, the blur rules and the `bar.liminal` settings go too.
+folders, the menu rows, the blur rules, the `bar.liminal` settings and, if
+Update Automatically was on, its post-update hook go too.
 
 That clean-up is done by Liminal's frame as it is unloaded, so it happens
 when Liminal is the bar at the time. Removed while another bar is in use, the
@@ -364,7 +394,9 @@ nothing of Liminal's runs then. To clear them by hand: remove the eight
 `io.github.broken-branch.liminal.*` plugins with `omarchy plugin remove`
 (it keeps a hidden backup copy of each folder, which can be deleted too),
 and delete the lines from `// liminal:begin` to `// liminal:end` in
-`~/.config/omarchy/extensions/omarchy-menu.jsonc`. The blur rules go with the
+`~/.config/omarchy/extensions/omarchy-menu.jsonc`. If Update Automatically
+was on, delete `~/.config/omarchy/hooks/post-update.d/liminal-update`; left
+there, it deletes itself at the next system update. The blur rules go with the
 next `hyprctl reload`. `~/.local/state/liminal/`, where Liminal notes which
 notifications it has already shown, can be deleted.
 

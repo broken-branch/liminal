@@ -54,6 +54,11 @@ Item {
   onShownChanged: root.apply()
   onSavingPowerChanged: root.apply()
 
+  // Update Automatically: `autoUpdate` in the settings. While it is on,
+  // bundle/Bundle.qml keeps a script among Omarchy's post-update hooks that
+  // updates Liminal after each system update. Off unless turned on.
+  property bool autoUpdate: false
+
   // The Custom style's look, { color, glass, opacity }, and the looks kept
   // as favourites: `custom` and `favorites` in the settings (Custom.js).
   property var custom: Custom.normalize(null)
@@ -163,6 +168,7 @@ Item {
   function readSettings() {
     var settings = root.source && typeof root.source === "object" ? root.source : ({})
     root.solidOnBattery = settings.solidOnBattery === true
+    root.autoUpdate = settings.autoUpdate === true
     // Assigned only when they differ, so reading back what was just saved
     // does not restyle the shell a second time.
     var custom = Custom.normalize(settings.custom)
@@ -195,6 +201,11 @@ Item {
   function setSolidOnBattery(on) {
     root.solidOnBattery = on
     root.save("solidOnBattery", on, false)
+  }
+
+  function setAutoUpdate(on) {
+    root.autoUpdate = on
+    root.save("autoUpdate", on, false)
   }
 
   // ---------------------------------------------------------------- custom
@@ -430,6 +441,7 @@ Item {
       lightGlass: root.styleLabel("light-glass"),
       darkGlass: root.styleLabel("dark-glass"),
       battery: strings.t("menu.battery"),
+      update: strings.t("menu.update"),
       custom: root.styleLabel(Palette.CUSTOM),
       use: strings.t("custom.use"),
       pick: strings.t("custom.pick"),
@@ -541,6 +553,17 @@ Item {
       return root.solidOnBattery ? "on" : "off"
     }
 
+    // Update Automatically, after each Omarchy system update: "on" or "off".
+    function autoUpdate(): string {
+      return root.autoUpdate ? "on" : "off"
+    }
+
+    function setAutoUpdate(value: string): string {
+      if (value !== "on" && value !== "off" && value !== "toggle") return "one of: on, off, toggle"
+      root.setAutoUpdate(value === "toggle" ? !root.autoUpdate : value === "on")
+      return root.autoUpdate ? "on" : "off"
+    }
+
     // The Custom style's colour, "#rrggbb", or nothing before one is picked.
     function color(): string {
       return root.custom.color
@@ -630,6 +653,7 @@ Item {
         shown: root.shown,
         solidOnBattery: root.solidOnBattery,
         onBattery: root.onBattery,
+        autoUpdate: root.autoUpdate,
         custom: root.custom,
         supported: root.supported,
         blur: root.blurAvailable,

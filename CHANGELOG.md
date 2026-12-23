@@ -5,6 +5,10 @@
 - The lock screen's usage circles are named: CPU, Memory and Disk. A laptop's
   battery is a fourth, with its charge and whether it is charging, in place
   of the BATT line in the system card. On a narrow card they go two to a row.
+- Update Automatically, a switch under Appearance > Liminal that is off unless
+  turned on: Liminal updates itself after each Omarchy system update, and the
+  shell restarts only if the version changed. `omarchy-shell liminal
+  autoUpdate` and `setAutoUpdate` do the same from a terminal.
 
 ## 0.10.0
 

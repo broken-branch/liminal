@@ -28,3 +28,5 @@ jobs:
         run: node tests/logic.test.mjs
       - name: Installing and removing the companions
         run: tests/sync.test.sh
+      - name: The update hook
+        run: tests/update-hook.test.sh

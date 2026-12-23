@@ -80,10 +80,10 @@ function run(file, blockText) {
   return spawnSync(argv[0], argv.slice(1), { encoding: "utf8" })
 }
 {
-  const plain = { title: "Liminal", solid: "Solid", lightGlass: "Light Glass", darkGlass: "Dark Glass", battery: "Solid on Battery",
+  const plain = { title: "Liminal", solid: "Solid", lightGlass: "Light Glass", darkGlass: "Dark Glass", battery: "Solid on Battery", update: "Update Automatically",
     custom: "Custom", use: "Use Custom Color", pick: "Pick Color from Screen", enter: "Enter Color", glass: "Glass", opacity: "Glass Opacity", save: "Save as Favorite", remove: "Remove Favorite" }
   // A translation is free to hold anything.
-  const awkward = { title: 'Lim"inal $(touch ' + join(work, "pwned") + ')', solid: "So`lid`", lightGlass: "Light\\Glass", darkGlass: "Dark\nGlass", battery: "' ; rm -rf ~ ; '",
+  const awkward = { title: 'Lim"inal $(touch ' + join(work, "pwned") + ')', solid: "So`lid`", lightGlass: "Light\\Glass", darkGlass: "Dark\nGlass", battery: "' ; rm -rf ~ ; '", update: "$(id) `id` \\ \"",
     custom: '$(touch ' + join(work, "pwned") + ')', use: "`id`", pick: "Pi\"ck", enter: "En\\ter", glass: "Gl\nass", opacity: "' ; id ; '", save: "Sa$ve", remove: "Re;move" }
   // So are the labels of the favourites' rows.
   const plainFavorites = ["#dedacf", "#17212b, glass 60%"]
@@ -91,12 +91,13 @@ function run(file, blockText) {
   const styleRows = ["appearance.liminal", "appearance.liminal.solid", "appearance.liminal.light-glass", "appearance.liminal.dark-glass"]
   const customRows = ["appearance.liminal.custom", "appearance.liminal.custom.use", "appearance.liminal.custom.pick", "appearance.liminal.custom.enter",
     "appearance.liminal.custom.glass", "appearance.liminal.custom.opacity", "appearance.liminal.custom.save"]
-  const fixedAction = /^omarchy-shell -q liminal (set (solid|light-glass|dark-glass|custom)|setBattery toggle|pick|enter|setGlass toggle|opacityMenu|saveFavorite|removeFavoriteMenu|useFavorite \d+)$/
-  const fixedCheck = /^\[\[ \$\(omarchy-shell liminal (get|glass|battery|favorite) 2>\/dev\/null\) == "(solid|light-glass|dark-glass|custom|on|\d+)" \]\]$/
+  const fixedAction = /^omarchy-shell -q liminal (set (solid|light-glass|dark-glass|custom)|setBattery toggle|setAutoUpdate toggle|pick|enter|setGlass toggle|opacityMenu|saveFavorite|removeFavoriteMenu|useFavorite \d+)$/
+  const fixedCheck = /^\[\[ \$\(omarchy-shell liminal (get|glass|battery|autoUpdate|favorite) 2>\/dev\/null\) == "(solid|light-glass|dark-glass|custom|on|\d+)" \]\]$/
 
   {
     const rows = parseMenu("{\n" + Menu.block(plain) + "\n}")
-    same(Object.keys(rows), styleRows.concat(customRows, ["appearance.liminal.battery"]), "no favourites: the styles, the Custom rows and the battery row")
+    same(Object.keys(rows), styleRows.concat(customRows, ["appearance.liminal.battery", "appearance.liminal.update"]), "no favourites: the styles, the Custom rows, the battery row and the update row")
+    check(rows["appearance.liminal.update"].label === "Update Automatically" && rows["appearance.liminal.update"].action === "omarchy-shell -q liminal setAutoUpdate toggle" && rows["appearance.liminal.update"].checked === '[[ $(omarchy-shell liminal autoUpdate 2>/dev/null) == "on" ]]', "Update Automatically is a switch: its row toggles it and is checked while it is on")
     check(!rows["appearance.liminal.custom"].action && rows["appearance.liminal.custom.use"].action === "omarchy-shell -q liminal set custom", "Custom is a submenu, and its first row switches to it")
   }
 
@@ -107,7 +108,7 @@ function run(file, blockText) {
     check(lines.slice(1, -1).every(line => line.endsWith(",")), name + ": every row is one line that ends in a comma")
     const rows = parseMenu("{\n" + block + "\n}")
     const favoriteRows = favorites.map((_, index) => "appearance.liminal.custom.favorite-" + index)
-    same(Object.keys(rows), styleRows.concat(customRows, favoriteRows, ["appearance.liminal.custom.remove", "appearance.liminal.battery"]), name + ": the styles, the Custom rows, a row per favourite, and the battery row")
+    same(Object.keys(rows), styleRows.concat(customRows, favoriteRows, ["appearance.liminal.custom.remove", "appearance.liminal.battery", "appearance.liminal.update"]), name + ": the styles, the Custom rows, a row per favourite, the battery row and the update row")
     check(rows["appearance.liminal"].label === labels.title && rows["appearance.liminal.dark-glass"].label === labels.darkGlass && rows["appearance.liminal.custom.save"].label === labels.save, name + ": labels come through unchanged")
     check(favorites.every((label, index) => rows[favoriteRows[index]].label === label && rows[favoriteRows[index]].action === "omarchy-shell -q liminal useFavorite " + index), name + ": a favourite's row carries its label and runs it by its place in the list")
     check(Object.values(rows).every(row => !row.action || fixedAction.test(row.action)), name + ": actions are fixed commands, with nothing from a label in them")

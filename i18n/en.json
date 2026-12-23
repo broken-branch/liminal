@@ -2,6 +2,7 @@
   "menu.title": "Liminal",
   "menu.prompt": "Frame style",
   "menu.battery": "Solid on Battery",
+  "menu.update": "Update Automatically",
   "style.solid": "Solid",
   "style.light-glass": "Light Glass",
   "style.dark-glass": "Dark Glass",

@@ -12,12 +12,15 @@
 # into the plugins folder beside Liminal and switches on. Switching one on is
 # the shell's doing, and so is putting Omarchy's own back when it goes off.
 #
-#   sync.sh enter <plugin-dir> [code-dir] [companions] [id]
+#   sync.sh enter <plugin-dir> [code-dir] [companions] [id] [auto-update]
 #       Liminal has become the bar. Copy in and switch on the companions.
 #       code-dir is where companions/ and bundle/ are, the plugin's folder
 #       unless said. companions is "on", "off" (those that are on go back
 #       off) or the ones wanted, by name with commas between: "osd,menu".
 #       id is the plugin's id, the name of its folder unless said.
+#       auto-update is "on" or "off" (unless said): on puts
+#       bundle/update-hook.sh among Omarchy's post-update hooks, off takes
+#       it out.
 #   sync.sh leave <plugin-dir> <shell.json> [lua] [id] [glass-lua] [menu-file] [menu-script]
 #       Liminal's frame was unloaded. If it is still the bar a moment later
 #       (the shell restarted, or reloaded it), nothing happens. If another bar
@@ -26,7 +29,8 @@
 #       hands it back its own window gaps, and glass-lua, which takes out the
 #       blur rules of the glass styles (both style/Hypr.js). menu-script is
 #       run on menu-file to take Liminal's rows out of the user's menu
-#       (style/MenuEntry.js). If Liminal's files are gone, the
+#       (style/MenuEntry.js), and the post-update hook is taken out. If
+#       Liminal's files are gone, the
 #       companions' are removed too, any of Omarchy's own left switched off
 #       with nothing standing in is switched back on, and Liminal's settings
 #       are taken out of shell.json.
@@ -51,6 +55,39 @@ shell_config="$HOME/.config/omarchy/shell.json"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/liminal"
 # The Omarchy release the companions are copies of.
 made_for="4.6.1"
+
+# Update Automatically: one file of Liminal's among Omarchy's post-update
+# hooks, known by the line it carries. No other file there is touched, and a
+# file of that name without the line is someone else's and is left alone.
+hook="$HOME/.config/omarchy/hooks/post-update.d/liminal-update"
+hook_mark="# liminal:update-hook"
+
+hook_ours() { [[ -f $hook && ! -L $hook ]] && grep -qF -- "$hook_mark" "$hook" 2>/dev/null; }
+
+# hook_in <code-dir>: written from bundle/update-hook.sh, with the plugin's id.
+hook_in() {
+  local template="$1/bundle/update-hook.sh" text tmp
+  [[ -f $template && $own =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || return 0
+  if [[ -e $hook || -L $hook ]] && ! hook_ours; then
+    echo "liminal: $hook is not Liminal's; it was left as it is, so Liminal will not update itself" >&2
+    return 0
+  fi
+  text=$(<"$template") || return 0
+  text="${text//@ID@/$own}"
+  [[ -f $hook && $(<"$hook") == "$text" && -x $hook ]] && return 0
+  mkdir -p -- "${hook%/*}" || return 0
+  tmp=$(mktemp "$hook.XXXXXX") || return 0
+  if printf '%s\n' "$text" >"$tmp" && chmod 755 "$tmp"; then
+    mv -f -- "$tmp" "$hook"
+  else
+    rm -f -- "$tmp"
+  fi
+}
+
+hook_out() {
+  hook_ours && rm -f -- "$hook"
+  return 0
+}
 
 # said <name> [value]: true when this was said before (for this value). When
 # it was not, it is recorded as said now; if that cannot be recorded it counts
@@ -111,9 +148,11 @@ companions_off() {
 }
 
 enter() {
-  local code="${1:-$plugin}" want="${2:-on}"
+  local code="${1:-$plugin}" want="${2:-on}" auto="${3:-off}"
   local src id name dest changed=0 updated=0 list source other try missing
   code="${code%/}"
+
+  if [[ $auto == "on" ]]; then hook_in "$code"; else hook_out; fi
 
   wanted() {
     [[ $want == "on" ]] && return 0
@@ -270,6 +309,7 @@ leave() {
     [[ -f $config && $(jq -r '.bar.id // ""' "$config" 2>/dev/null) == "$own" ]] && exit 0
     windows_own "$lua"
     style_out "$glass" "$menu" "$menu_script"
+    hook_out
     companions_off
     exit 0
   fi
@@ -277,6 +317,7 @@ leave() {
   # Removed: the companions go with it, each once it is switched off.
   windows_own "$lua"
   style_out "$glass" "$menu" "$menu_script"
+  hook_out
   companions_off
   if list=$(listed); then
     for id in $(installed_companions); do
@@ -292,7 +333,7 @@ leave() {
 }
 
 case "$mode" in
-  enter) enter "${3:-$plugin}" "${4:-on}" ;;
+  enter) enter "${3:-$plugin}" "${4:-on}" "${6:-off}" ;;
   leave) leave "${3:-}" "${4:-}" "${6:-}" "${7:-}" "${8:-}" ;;
   *) echo "sync.sh: unknown mode $mode" >&2; exit 2 ;;
 esac

@@ -8,7 +8,9 @@
 //
 // Two settings under `liminal` in shell.json's `bar` subtree, both on unless
 // set to false: `companions`, and `flushWindows` (no window gaps, borders or
-// rounding while the frame is up; style/Hypr.js).
+// rounding while the frame is up; style/Hypr.js). A third, `autoUpdate`, is
+// off unless set to true: the script keeps bundle/update-hook.sh among
+// Omarchy's post-update hooks while it is on.
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -39,6 +41,7 @@ Item {
     return names.length ? names.join(",") : "off"
   }
   readonly property bool flushWindows: !root.source || root.source.flushWindows !== false
+  readonly property bool autoUpdate: !!root.source && root.source.autoUpdate === true
 
   // Where bundle/ and companions/ are, and the plugin's own folder:
   // the same place unless the code sits in a subfolder of it.
@@ -60,7 +63,7 @@ Item {
       return
     }
     enter.command = ["bash", root.codeDir + "/bundle/sync.sh", "enter", root.pluginDir, root.codeDir,
-      root.companions, root.pluginId]
+      root.companions, root.pluginId, root.autoUpdate ? "on" : "off"]
     enter.running = true
   }
 
@@ -69,6 +72,7 @@ Item {
   onPluginIdChanged: settle.restart()
   onCompanionsChanged: settle.restart()
   onFlushWindowsChanged: settle.restart()
+  onAutoUpdateChanged: settle.restart()
   Component.onCompleted: settle.restart()
 
   Timer {

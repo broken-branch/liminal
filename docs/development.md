@@ -8,7 +8,8 @@ Running the tests, and what has been checked by hand. Part of [Liminal](../READM
 omarchy plugin validate .
 node tests/palette.test.mjs --table   # the colors picked for every theme
 node tests/logic.test.mjs             # settings, menu rows, Hyprland Lua, who has the bottom panel
-tests/sync.test.sh                    # installing and removing the companions
+tests/sync.test.sh                    # installing and removing the companions and the update hook
+tests/update-hook.test.sh             # what the update hook does after a system update
 tests/look.sh /tmp/liminal-look       # the frame in a window of its own, top bar
 tests/look.sh /tmp/liminal-look left  # left bar
 tests/custom.sh /tmp/liminal-custom   # the Custom style's commands, for real
@@ -21,6 +22,11 @@ installed), and the rules for which of the menu and pickers has the frame's
 bottom panel. `tests/sync.test.sh` runs `bundle/sync.sh` in a home folder of
 its own against a stand-in for the shell that keeps the shell's rules for
 switching plugins on and off; it takes about a minute.
+`tests/update-hook.test.sh` runs `bundle/update-hook.sh`, the script Update
+Automatically puts among Omarchy's post-update hooks, the way Omarchy runs
+it, against a Liminal cloned from a repository made for the test and
+stand-ins for `omarchy` and `omarchy-shell`. No system update is run and
+nothing is fetched from the network.
 
 `tests/look.sh` draws the frame in a small floating window of its own
 quickshell (with an empty bar: the widgets come from the running shell), opens

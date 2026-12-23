@@ -17,8 +17,8 @@ function row(id, fields) {
   return "  " + JSON.stringify(id) + ": " + JSON.stringify(fields) + ","
 }
 
-// labels: { title, solid, lightGlass, darkGlass, battery, custom, use, pick,
-// enter, glass, opacity, save, remove }, already translated. The menu shows
+// labels: { title, solid, lightGlass, darkGlass, battery, update, custom, use,
+// pick, enter, glass, opacity, save, remove }, already translated. The menu shows
 // a row's label and nothing else of it, so the colour and opacity in use are
 // part of the enter and opacity labels.
 // favorites: the labels of the favourites' rows, in order. Every action is a
@@ -80,6 +80,12 @@ function block(labels, favorites) {
       label: labels.battery,
       checked: '[[ $(omarchy-shell liminal battery 2>/dev/null) == "on" ]]',
       action: "omarchy-shell -q liminal setBattery toggle"
+    }),
+    row("appearance.liminal.update", {
+      icon: "\u{F06B0}",
+      label: labels.update,
+      checked: '[[ $(omarchy-shell liminal autoUpdate 2>/dev/null) == "on" ]]',
+      action: "omarchy-shell -q liminal setAutoUpdate toggle"
     }),
     "  " + END
   )

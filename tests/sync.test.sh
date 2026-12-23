@@ -142,7 +142,7 @@ all="clipboard dock emojis lock menu notifications osd reminders"
 
 # A stock shell.json with Liminal as the bar and the plugin installed.
 fresh() {
-  rm -rf "${plugins:?}"/* "$HOME"/*.log "$HOME/shell-is-down"
+  rm -rf "${plugins:?}"/* "$HOME"/*.log "$HOME/shell-is-down" "$HOME/.config/omarchy/hooks"
   cp -r "$plugin" "$plugins/$own"
   rm -rf "${plugins:?}/$own/.git"
   jq -n --arg own "$own" '{bar: {id: $own, layout: {left: [{id: "omarchy.menu"}, {id: "omarchy.workspaces"}], right: [{id: "omarchy.clock"}]}}, plugins: [], disabledPlugins: ["omarchy.idle"]}' >"$config"
@@ -240,6 +240,46 @@ check "$(on)" "clipboard dock emojis lock notifications osd reminders" "menu but
 sync enter "$plugins/$own"
 check "$(on)" "$all" "menu button taken off by hand: enter puts it back"
 
+# ------------------------------------------------- update automatically
+
+hooks="$HOME/.config/omarchy/hooks/post-update.d"
+hook="$hooks/liminal-update"
+others() { find "$hooks" -mindepth 1 ! -name liminal-update -printf '%f=' -exec cat {} \; 2>/dev/null | sort; }
+
+fresh
+sync enter "$plugins/$own"
+check "$([[ -e $hooks ]] && echo there || echo none)" "none" "update automatically, never turned on: nothing is put among the hooks"
+sync enter "$plugins/$own" "$plugins/$own" on "$own" off
+check "$([[ -e $hooks ]] && echo there || echo none)" "none" "update automatically off: nothing is put among the hooks"
+
+mkdir -p "$hooks"
+printf '#!/bin/bash\necho mine\n' >"$hooks/mine"
+printf '# a sample\n' >"$hooks/post-update.sample"
+theirs=$(others)
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
+check "$([[ -f $hook && -x $hook ]] && echo there)" "there" "update automatically on: the script is among the post-update hooks, and can be run"
+check "$(grep -c '^id="'"$own"'"$' "$hook")" "1" "update automatically on: the script names this plugin"
+check "$(grep -c '@ID@' "$hook")" "0" "update automatically on: nothing left to fill in"
+check "$(bash -n "$hook" && echo parses)" "parses" "update automatically on: the script is sound bash"
+check "$(others)" "$theirs" "update automatically on: the other hooks are as they were"
+stamp=$(stat -c %Y.%i "$hook")
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
+check "$(stat -c %Y.%i "$hook")" "$stamp" "update automatically on, again: the script is not written twice"
+printf '# older\n# liminal:update-hook\n' >"$hook"
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
+check "$(grep -c '^id="'"$own"'"$' "$hook")" "1" "update automatically on, an older script there: replaced by this one"
+sync enter "$plugins/$own" "$plugins/$own" on "$own" off
+check "$([[ -e $hook ]] && echo there || echo gone)" "gone" "update automatically turned off: the script goes"
+check "$(others)" "$theirs" "update automatically turned off: the other hooks are as they were"
+
+# A file of that name that is not Liminal's.
+printf '#!/bin/bash\necho not liminal\n' >"$hook"
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
+check "$(cat "$hook")" $'#!/bin/bash\necho not liminal' "someone else's file of that name: not written over"
+sync enter "$plugins/$own" "$plugins/$own" on "$own" off
+check "$(cat "$hook")" $'#!/bin/bash\necho not liminal' "someone else's file of that name: not removed"
+rm -f "$hook"
+
 # ------------------------------------------------------------------- leave
 
 echo "leave runs take a few seconds each" >&2
@@ -254,13 +294,17 @@ menu_without=$'{\n  "tools.mine": { "label": "Mine" },\n}'
 
 # Still the bar (the shell restarted, or reloaded the frame): nothing changes.
 fresh
-sync enter "$plugins/$own"
+mkdir -p "$hooks"
+printf '#!/bin/bash\necho mine\n' >"$hooks/mine"
+theirs=$(others)
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
 before=$(cat "$config")
 printf '%s\n' "$menu_with_rows" >"$menu"
 sync leave "$plugins/$own" "$config" "return 1" "" "return 2" "$menu" "$menu_script"
 check "$(cat "$config")" "$before" "leave while still the bar: nothing changes"
 check "$([[ -e $HOME/hyprctl.log ]] && echo sent || echo quiet)" "quiet" "leave while still the bar: Hyprland is left alone, its blur rules too"
 check "$(cat "$menu")" "$menu_with_rows" "leave while still the bar: Liminal's menu rows stay"
+check "$([[ -f $hook ]] && echo there)" "there" "leave while still the bar: the update script stays"
 
 # Another bar took over.
 jq '.bar.id = "omarchy.bar"' "$config" >"$work/tmp.json" && cat "$work/tmp.json" >"$config"
@@ -271,6 +315,11 @@ check "$(menu_button)" "omarchy.menu" "leave for another bar: Omarchy's menu but
 check "$(cat "$HOME/hyprctl.log")" $'repl return 1\nrepl return 2' "leave for another bar: Hyprland handed its window settings, and the glass blur taken out"
 check "$(cat "$menu")" "$menu_without" "leave for another bar: Liminal's menu rows go, the user's stay"
 check "$(folders | wc -w)" "9" "leave for another bar: the folders stay for next time"
+check "$([[ -e $hook ]] && echo there || echo gone)" "gone" "leave for another bar: the update script goes"
+check "$(others)" "$theirs" "leave for another bar: the other hooks are as they were"
+jq '.bar.id = $own | .bar.liminal = {autoUpdate: true}' --arg own "$own" "$config" >"$work/tmp.json" && cat "$work/tmp.json" >"$config"
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
+check "$([[ -x $hook ]] && echo there)" "there" "the bar again with the setting kept: the update script is back"
 
 # `omarchy bar defaults`: the bar's whole subtree replaced, so the menu
 # companion's button is gone and it reads as off, with Omarchy's menu still
@@ -294,13 +343,18 @@ rm -f "$HOME/shell-is-down"
 
 # Removed: Liminal's folder is gone.
 fresh
-sync enter "$plugins/$own"
+mkdir -p "$hooks"
+printf '#!/bin/bash\necho mine\n' >"$hooks/mine"
+theirs=$(others)
+sync enter "$plugins/$own" "$plugins/$own" on "$own" on
 jq '.bar.liminal = {style: "dark-glass"} | .bar.id = "omarchy.bar"' "$config" >"$work/tmp.json" && cat "$work/tmp.json" >"$config"
 rm -rf "${plugins:?}/$own"
 printf '%s\n' "$menu_with_rows" >"$menu"
 sync_gone leave "$plugins/$own" "$config" "" "$own" "return 2" "$menu" "$menu_script"
 check "$(cat "$menu")" "$menu_without" "leave after removal: Liminal's menu rows go too"
 check "$(folders)" "" "leave after removal: the companions' folders go too"
+check "$([[ -e $hook ]] && echo there || echo gone)" "gone" "leave after removal: the update script goes too"
+check "$(others)" "$theirs" "leave after removal: the other hooks are as they were"
 check "$([[ -e $HOME/.local/state/liminal ]] && echo kept || echo gone)" "gone" "leave after removal: what Liminal had noted as said goes too"
 check "$(off)" "" "leave after removal: Omarchy's own all back"
 check "$(owed)" "0" "leave after removal: nothing still owed"
