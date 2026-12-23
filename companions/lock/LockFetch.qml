@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.UPower
 import qs.Commons
 import qs.Commons as Commons
 
@@ -31,18 +30,10 @@ Rectangle {
 
   readonly property var lines: {
     var out = []
-    var battery = UPower.displayDevice
-    var hasBattery = battery && battery.isLaptopBattery
     if (osName) out.push(strings.t("fetch.os").arg(osName))
     out.push(strings.t("fetch.wm").arg("Hyprland"))
     out.push(strings.t("fetch.user").arg(String(Quickshell.env("USER") || "").slice(0, 64)))
     if (stats.uptimeSeconds > 0) out.push(strings.t("fetch.up").arg(uptime))
-    if (hasBattery) {
-      var charging = battery.state === UPowerDeviceState.Charging || battery.state === UPowerDeviceState.FullyCharged
-        || battery.state === UPowerDeviceState.PendingCharge
-      var percent = Commons.I18n.formatNumber(Math.round(battery.percentage * 100))
-      out.push(strings.t(charging ? "fetch.batteryCharging" : "fetch.battery").arg(percent))
-    }
     return out
   }
 

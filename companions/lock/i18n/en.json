@@ -5,8 +5,6 @@
   "fetch.wm": "WM  : %1",
   "fetch.user": "USER: %1",
   "fetch.up": "UP  : %1",
-  "fetch.battery": "BATT: %1%",
-  "fetch.batteryCharging": "BATT: (+) %1%",
   "uptime.days": { "one": "%1 day", "other": "%1 days" },
   "uptime.hours": { "one": "%1 hour", "other": "%1 hours" },
   "uptime.minutes": { "one": "%1 minute", "other": "%1 minutes" },
@@ -18,5 +16,13 @@
   "notifications.title": "Notifications",
   "notifications.count": { "one": "%1 notification", "other": "%1 notifications" },
   "notifications.none": "No notifications",
-  "percent": "%1%"
+  "percent": "%1%",
+  "resources.cpu": "CPU",
+  "resources.memory": "Memory",
+  "resources.disk": "Disk",
+  "resources.battery": "Battery",
+  "resources.onBattery": "On battery",
+  "resources.charging": "Charging",
+  "resources.charged": "Charged",
+  "resources.pluggedIn": "Plugged in"
 }

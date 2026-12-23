@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The lock screen's usage circles are named: CPU, Memory and Disk. A laptop's
+  battery is a fourth, with its charge and whether it is charging, in place
+  of the BATT line in the system card. On a narrow card they go two to a row.
+
 ## 0.10.0
 
 The first public release.
