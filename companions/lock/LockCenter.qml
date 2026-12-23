@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // Caelestia's modules/lock/Center.qml and center/: the clock, the date, the
-// user's picture, the password pill and the line under it. What is typed
+// password pill and the line under it, in the middle of the column. The
+// clock and the date are in the desktop clock's format (ClockFormat.js). What is typed
 // shows as Caelestia's row of dots, each arriving as a larger shape that
 // settles into a dot; Caelestia draws Material shapes for that, these are
 // rounded squares.
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
+import "ClockFormat.js" as ClockFormat
 
 ColumnLayout {
   id: root
@@ -38,6 +38,23 @@ ColumnLayout {
     onTriggered: root.now = new Date()
   }
 
+  // The desktop clock's format, from its entry in shell.json's bar layout:
+  // the hours the way it shows them, and its date. Day and month names
+  // follow the Omarchy language, as they do on the desktop.
+  readonly property var formats: ClockFormat.lockFormats(view.barConfig)
+  readonly property var formatLocale: Qt.locale(Commons.I18n.formatLocale)
+  // Hours and AM/PM together, since Qt counts to twelve only beside AM/PM.
+  readonly property var hourParts: root.now.toLocaleString(root.formatLocale,
+    root.formats.period ? root.formats.hour + "'\n'" + root.formats.period : root.formats.hour).split("\n")
+  readonly property string dateText: {
+    var week = ClockFormat.isoWeek(root.now.getFullYear(), root.now.getMonth(), root.now.getDate())
+    week = week.split("").map(function(digit) { return Commons.I18n.formatNumber(digit) }).join("")
+    return root.now.toLocaleString(root.formatLocale, ClockFormat.withWeek(root.formats.date, week))
+  }
+
+  // The clock, the date and the password sit together in the middle.
+  Item { Layout.fillHeight: true }
+
   // --- clock -----------------------------------------------------------------
 
   Item {
@@ -46,8 +63,7 @@ ColumnLayout {
     readonly property int digitSize: Math.round(root.centerWidth * 0.36)
 
     Layout.alignment: Qt.AlignHCenter
-    Layout.topMargin: 16
-    implicitWidth: hours.implicitWidth + minutes.implicitWidth + 8
+    implicitWidth: hours.implicitWidth + minutes.implicitWidth + 8 + (period.visible ? period.implicitWidth + 8 : 0)
     implicitHeight: hourMetrics.tightBoundingRect.height
 
     Text {
@@ -55,7 +71,7 @@ ColumnLayout {
 
       y: -(hourMetrics.tightBoundingRect.y - hourMetrics.boundingRect.y)
       textFormat: Text.PlainText
-      text: Qt.formatTime(root.now, "HH")
+      text: root.hourParts[0]
       color: root.view.primary
       font.family: root.view.fontFamily
       font.pixelSize: clock.digitSize
@@ -67,7 +83,7 @@ ColumnLayout {
     Text {
       id: minutes
 
-      anchors.right: parent.right
+      x: hours.implicitWidth + 8
       y: -(minuteMetrics.tightBoundingRect.y - minuteMetrics.boundingRect.y)
       textFormat: Text.PlainText
       text: Qt.formatTime(root.now, "mm")
@@ -76,79 +92,31 @@ ColumnLayout {
 
       TextMetrics { id: minuteMetrics; text: minutes.text; font: minutes.font }
     }
+
+    // AM or PM, where the desktop clock shows it.
+    Text {
+      id: period
+
+      visible: text !== ""
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      textFormat: Text.PlainText
+      text: root.hourParts.length > 1 ? root.hourParts[1] : ""
+      color: root.view.inkSoft
+      font.family: root.view.fontFamily
+      font.pixelSize: Math.round(clock.digitSize * 0.2)
+      font.weight: Font.DemiBold
+    }
   }
 
   Text {
     Layout.alignment: Qt.AlignHCenter
     textFormat: Text.PlainText
-    text: Qt.locale(Commons.I18n.formatLocale).toString(root.now, strings.t("date")).toUpperCase()
+    text: root.dateText.toUpperCase()
     color: root.view.ink
     font.family: root.view.fontFamily
     font.pixelSize: Style.font.heading
     font.weight: Font.DemiBold
-  }
-
-  // --- picture ---------------------------------------------------------------
-
-  Item {
-    id: picture
-
-    Layout.alignment: Qt.AlignHCenter
-    Layout.topMargin: Math.round(48 * root.view.centerScale)
-    Layout.bottomMargin: Math.round(28 * root.view.centerScale)
-    implicitWidth: Math.round(root.centerWidth * 0.42)
-    implicitHeight: implicitWidth
-
-    Rectangle {
-      id: pictureShape
-
-      anchors.fill: parent
-      radius: width * 0.34
-      color: root.view.containerHigh
-      layer.enabled: true
-    }
-
-    Text {
-      anchors.centerIn: parent
-      visible: face.status !== Image.Ready
-      textFormat: Text.PlainText
-      text: "\u{F0004}"
-      color: root.view.inkSoft
-      font.family: root.view.fontFamily
-      font.pixelSize: Math.round(picture.width * 0.5)
-    }
-
-    // ~/.face, where there is one.
-    FileView {
-      id: faceFile
-
-      property bool there: false
-
-      path: Quickshell.env("HOME") + "/.face"
-      printErrors: false
-      onLoaded: there = true
-      onLoadFailed: there = false
-    }
-
-    Image {
-      id: face
-
-      anchors.fill: parent
-      source: faceFile.there ? Util.fileUrl(faceFile.path) : ""
-      asynchronous: true
-      fillMode: Image.PreserveAspectCrop
-      sourceSize.width: 512
-      sourceSize.height: 512
-      visible: false
-    }
-
-    MultiEffect {
-      anchors.fill: parent
-      visible: face.status === Image.Ready
-      source: face
-      maskEnabled: true
-      maskSource: pictureShape
-    }
   }
 
   // --- password --------------------------------------------------------------
@@ -161,6 +129,7 @@ ColumnLayout {
     readonly property real restWidth: placeholderMetrics.width + leading.width + enter.width + row.spacing * 2 + 24
 
     Layout.alignment: Qt.AlignHCenter
+    Layout.topMargin: Math.round(36 * root.view.centerScale)
     implicitWidth: root.hasBuffer ? fullWidth : Math.min(fullWidth, restWidth)
     implicitHeight: Math.round(48 * root.pillScale)
     radius: height / 2

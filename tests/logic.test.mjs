@@ -478,6 +478,37 @@ const Launcher = load("overlays/Launcher.js", ["fresh", "report", "unheard", "fo
   same([state.x, state.y, state.width, state.height], [-8000, 8000, 8000, 8000], "panel: absurd numbers are clamped")
 }
 
+// ---------------------------------------------------- lock screen clock
+
+// The lock screen's clock and date take the desktop clock's format, from the
+// omarchy.clock entry in shell.json's bar layout (companions/lock/ClockFormat.js).
+{
+  const Clock = load("companions/lock/ClockFormat.js", ["DEFAULT_FORMAT", "DEFAULT_ALT", "configured", "datePart", "timePart", "lockFormats", "isoWeek", "withWeek"])
+  const bar = entry => ({ id: "x", layout: { left: [{ id: "omarchy.workspaces" }], center: [entry] } })
+
+  same([Clock.DEFAULT_FORMAT, Clock.DEFAULT_ALT], ["dddd HH:mm", "d MMMM 'W'ww yyyy"], "the defaults are the desktop clock's own")
+  for (const nothing of [null, undefined, {}, { layout: null }, { layout: { center: "x" } }, bar({ id: "omarchy.clock" }), bar({ id: "omarchy.clock", format: "  ", formatAlt: 7 }), bar({ id: "other.clock", format: "h:mm AP" })])
+    same(Clock.lockFormats(nothing), { hour: "HH", period: "", date: "dddd" }, "nothing set (" + JSON.stringify(nothing) + "): the desktop clock's default")
+  same(Clock.lockFormats(bar({ id: "omarchy.clock", format: "dddd h:mm AP", formatAlt: "d MMMM 'W'ww yyyy" })), { hour: "h", period: "AP", date: "dddd" }, "twelve hours with AM/PM, and the day")
+  same(Clock.lockFormats({ layout: { right: [{ id: "omarchy.clock", format: "ddd d MMM HH:mm" }] } }), { hour: "HH", period: "", date: "ddd d MMM" }, "found in whichever part of the bar it is on")
+  same(Clock.lockFormats(bar({ id: "omarchy.clock", format: "hh:mm:ss ap" })), { hour: "hh", period: "ap", date: "d MMMM 'W'ww yyyy" }, "a time alone: the date is the alternate format's")
+  same(Clock.lockFormats(bar({ id: "omarchy.clock", format: "HH:mm", formatAlt: "H:mm:ss" })), { hour: "HH", period: "", date: "d MMMM 'W'ww yyyy" }, "no date in either: the default alternate's")
+  same(Clock.lockFormats(bar({ id: "omarchy.clock", format: "yyyy-MM-dd" })), { hour: "HH", period: "", date: "yyyy-MM-dd" }, "a date alone: the clock keeps the default hours")
+
+  same(Clock.datePart("dddd, HH:mm, d MMM"), "dddd, d MMM", "date fields keep what was written between them, less the time")
+  same(Clock.datePart("HH:mm • dddd d MMMM yyyy"), "dddd d MMMM yyyy", "nothing left over at the front")
+  same(Clock.datePart("dddd d MMMM 'at' HH:mm"), "dddd d MMMM", "nor at the back")
+  same(Clock.datePart("d MMMM 'W'ww yyyy"), "d MMMM 'W'ww yyyy", "quoted text between date fields stays")
+  same(Clock.datePart("dd\nMMM"), "dd MMM", "a line break reads as a space")
+  same(Clock.datePart("'made' h 'o''clock'"), "", "letters inside quotes are not fields")
+  same(Clock.timePart("'h' H.mm"), { hour: "H", period: "" }, "the hour field, not a quoted letter")
+  same(Clock.timePart("hhh:mm a"), { hour: "hh", period: "a" }, "an hour field is one or two letters")
+
+  same([Clock.isoWeek(2026, 11, 23), Clock.isoWeek(2027, 0, 1), Clock.isoWeek(2026, 0, 5), Clock.isoWeek(2024, 11, 30)], ["52", "53", "02", "01"], "ISO weeks")
+  same(Clock.withWeek("d MMMM 'W'ww yyyy", "52"), "d MMMM 'W'52 yyyy", "the week goes in as digits, which Qt leaves alone")
+  same(Clock.withWeek("dddd 'www'", "52"), "dddd 'www'", "a quoted ww is not the week")
+}
+
 if (failures) {
   console.error(failures + " of " + checks + " checks failed")
   process.exit(1)
