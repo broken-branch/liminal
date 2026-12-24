@@ -1,4 +1,4 @@
-// Liminal: Omarchy's shell/services/AppSearch.js (Omarchy 4.6.1, MIT: see
+// Liminal: Omarchy's shell/services/AppSearch.js (Omarchy 4.6.3, MIT: see
 // LICENSE.omarchy), unchanged; AppLibrary.qml needs it beside it.
 function entryName(entry) {
   return String((entry && entry.name) || (entry && entry.id) || "")

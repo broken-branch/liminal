@@ -142,6 +142,36 @@ Omarchy's own bar, menu and the rest were back), then
 settings, the menu file and Hyprland's gaps, borders and blur were the stock
 ones again.
 
+With 0.12.2, in virtual machines, each a stock Omarchy as its own installer or
+image leaves it, on 4.6.1, 4.6.2 and 4.6.3, with a real mouse, keyboard and
+password:
+
+- `omarchy plugin add https://github.com/broken-branch/liminal.git --enable`:
+  the frame and seven companions up, Omarchy's own lock screen kept. The menu,
+  the pickers, the app grid, the on-screen display, notifications and the
+  audio panel opened.
+- A real lock with the Lock Screen switch off (Omarchy's own) and on
+  (Liminal's): a wrong password refused, the right one let in. The screen dark
+  after five quiet seconds, lit by a volume key, the mouse and typing.
+- `omarchy plugin remove`, with dark glass, Update Automatically and the lock
+  screen on: every file in the home folder, the settings, the plugins, the
+  services, Hyprland's options and key bindings compared with before the
+  install. Only Omarchy's own notification history differed. Omarchy's own
+  lock screen locked and unlocked afterwards.
+- On 4.6.3: the plugin removed while Liminal's lock screen had the session
+  locked, which kept it locked until the password, and then put Omarchy's own
+  back. An app dragged from the grid to the dock, the grid's right-click menu,
+  a notification's buttons, `omarchy-shell shell hideAll`, the update icon, and
+  the lock and unlock with animations on.
+- 0.12.1 with its lock screen on updated to 0.12.2 on 4.6.1, then Omarchy
+  itself updated to 4.6.3 and restarted: Liminal's lock screen still on, and
+  working.
+- An update through Update Automatically's hook on 4.6.3: the shell restarted
+  once, and not asked for again.
+
+What a release needs before it goes in `lock_known` in `bundle/sync.sh` is
+the first three of these.
+
 The preview was recorded with this build on Rainy Glass, Tokyo Night and
 Rose Pine. Password prompts, tooltips, and the Catppuccin Latte and Flexoki
 Light themes were looked at with an earlier build of the same frame,
@@ -149,14 +179,12 @@ companions and color code.
 
 Not yet checked in a test session, because each needs the real machine:
 
-- The Lock Screen switch turned on and off against the real shell, and a
-  real lock with it: `tests/sync.test.sh` and `tests/bundle.sh` check it
-  against a stand-in for the shell. What has been run for real is the
-  upgrade from 0.11.1 with Liminal's lock screen in use, which keeps it.
-- What Liminal does about the lock screen while the session is locked, or
-  when no lock screen is loaded: against the stand-in only.
-- Unlocking with a password or a fingerprint. The check itself is Omarchy's
-  code, unchanged.
+- What Liminal does when no lock screen is loaded, or one gives no clear
+  answer: against the stand-in only.
+- Unlocking with a fingerprint, and the reader waking with the screen. That
+  is Omarchy's code, unchanged.
+- The app grid scrolled by touch or pen, and the headphone icon with real
+  headphones.
 - A lock asked for while the lock screen is on its way out (the lid closed
   just after the password). The code that keeps the session locked then has
   been read, not run.

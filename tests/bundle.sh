@@ -41,7 +41,7 @@ sed -n "/^cat >\"\$work\/bin\/omarchy-shell\" <<'STUB'\$/,/^STUB\$/p" "$plugin/t
 grep -q "isLocked" "$work/bin/omarchy-shell" || { echo "could not take the stand-in shell from tests/sync.test.sh"; exit 1; }
 printf '#!/bin/bash\necho "$*" >>"$HOME/hyprctl.log"\n' >"$work/bin/hyprctl"
 printf '#!/bin/bash\necho "$*" >>"$HOME/notify.log"\n' >"$work/bin/omarchy-notification-send"
-printf '#!/bin/bash\ncat "$HOME/omarchy-version" 2>/dev/null || echo "4.6.1-1"\n' >"$work/bin/omarchy-version"
+printf '#!/bin/bash\ncat "$HOME/omarchy-version" 2>/dev/null || echo "4.6.3-1"\n' >"$work/bin/omarchy-version"
 chmod +x "$work"/bin/*
 
 # Everything below runs with this: nothing of the desktop's is within reach.

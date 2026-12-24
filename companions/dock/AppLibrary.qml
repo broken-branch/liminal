@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import qs.Commons
 import "AppSearch.js" as AppSearch
 
-// Liminal: this is Omarchy's shell/services/AppLibrary.qml (Omarchy 4.6.1, MIT:
+// Liminal: this is Omarchy's shell/services/AppLibrary.qml (Omarchy 4.6.3, MIT:
 // see LICENSE.omarchy), with AppSearch.js beside it. Omarchy's dock uses the
 // shell's own library; a plugin that stands in for the dock is handed a shell
 // without one, so the dock carries this copy. It differs in one way: the

@@ -56,6 +56,8 @@ Item {
   function hideBarWidget(pluginId) { return hostApi.hideBarWidget(pluginId) }
   function isBarWidgetOpen(pluginId) { return hostApi.isBarWidgetOpen(pluginId) }
   function panelWidgetIdAt(region, index) { return hostApi.panelWidgetIdAt(region, index) }
+  // What `omarchy-shell shell hideAll` calls (Omarchy 4.6.3).
+  function closePopouts() { hostApi.closePopouts() }
 
   // The companions that come with the frame, and windows flush to it.
   Bundle {

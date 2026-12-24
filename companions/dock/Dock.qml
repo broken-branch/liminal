@@ -5,7 +5,7 @@ import Quickshell.Io
 import qs.Commons
 import "DockModel.js" as DockModel
 
-// This is Omarchy's shell/plugins/dock (Omarchy 4.6.1, MIT: see
+// This is Omarchy's shell/plugins/dock (Omarchy 4.6.3, MIT: see
 // LICENSE.omarchy), changed in two ways. Where the frame (Liminal) is showing, the
 // dock stands on a panel the frame grows out of its edge, and hides back into
 // that edge (DockWindow.qml), and the grid of every app slides up out of the
@@ -283,8 +283,7 @@ Item {
     onTriggered: root.flushNoAnimUnsets()
   }
 
-  // A window the dock brings forward lands on top of the others, focused; a
-  // minimized one first comes back to the workspace in front of the user.
+  // A minimized window first comes back to the workspace in front of the user.
   function bringForward(window) {
     var address = String(window.address || "").trim()
     if (address && address.indexOf("0x") !== 0) address = "0x" + address
@@ -303,7 +302,13 @@ Item {
       scheduleNoAnimUnset(address)
     }
     Hyprland.dispatch("hl.dsp.focus({ " + target + " })")
-    Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = \"top\", " + target + " })")
+    // Raising a tiled window also changes the order cycle_next walks.
+    Hyprland.dispatch(`function()
+      local window = hl.get_window("address:${address}")
+      if window and window.floating then
+        hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top", window = window }))
+      end
+    end`)
   }
 
   function quit(item) {
@@ -313,7 +318,12 @@ Item {
   }
 
   function openApps() {
+    if (root.shell) root.shell.hide("omarchy.menu")
     appGrid.open()
+  }
+
+  function closeApps() {
+    if (appGrid.opened) appGrid.close()
   }
 
   readonly property var pinnedKeys: root.pendingPins || DockModel.pinnedIds(root.dockConfig, root.defaultDockConfig)
@@ -453,7 +463,7 @@ Item {
 
     // The layout commands call this after changing a workspace's mode.
     function refresh(): void { root.refresh() }
-    function apps(): void { appGrid.toggle() }
+    function apps(): void { appGrid.opened ? appGrid.close() : root.openApps() }
 
     // Liminal: the frame says that what it can hold has changed (it came or went,
     // a fullscreen window folded it away, the menu took the bottom edge), and

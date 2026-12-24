@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// This is Omarchy's shell/plugins/emojis/Emojis.qml (Omarchy 4.6.1, MIT: see
+// This is Omarchy's shell/plugins/emojis/Emojis.qml (Omarchy 4.6.3, MIT: see
 // LICENSE.omarchy), the emoji picker, changed in one way: where the frame (Liminal) is
 // showing, the picker slides up out of the frame's bottom edge on a panel the
 // frame draws, as the menu does, and slides back when it closes. Where the

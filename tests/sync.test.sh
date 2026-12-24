@@ -99,7 +99,10 @@ write() { local tmp; tmp=$(mktemp); jq --argjson installed "$(installed)" --argj
 
 case "${2:-}" in
   ping) echo ok ;;
-  rescanPlugins) echo ok ;;
+  rescanPlugins)
+    # The shell loads the frame again, which ends the run that asked.
+    [[ -e $HOME/rescan-ends-the-run ]] && { rm -f "$HOME/rescan-ends-the-run"; kill "$PPID"; exit 0; }
+    echo ok ;;
   listPlugins)
     jq -c --argjson installed "$(installed)" --argjson builtins "$builtins" "$lib"'
       . as $c
@@ -159,7 +162,7 @@ STUB
 printf '#!/bin/bash\necho "$*" >>"$HOME/hyprctl.log"\n' >"$work/bin/hyprctl"
 printf '#!/bin/bash\necho "$*" >>"$HOME/notify.log"\n' >"$work/bin/omarchy-notification-send"
 # The Omarchy release the stand-in machine runs: the companions' own, unless a test says otherwise.
-printf '#!/bin/bash\ncat "$HOME/omarchy-version" 2>/dev/null || echo "4.6.1-1"\n' >"$work/bin/omarchy-version"
+printf '#!/bin/bash\ncat "$HOME/omarchy-version" 2>/dev/null || echo "4.6.3-1"\n' >"$work/bin/omarchy-version"
 # What the compositor says of the session, by its exit status as Omarchy's own
 # has it: 0 locked, 1 not locked, 2 cannot tell.
 cat >"$work/bin/omarchy-hyprland-session-locked" <<'STUB'
@@ -226,7 +229,7 @@ state="$HOME/.local/state/liminal"
 fresh() {
   rm -rf "${plugins:?}"/* "${plugins:?}"/.[!.]* "$HOME"/*.log "$HOME/sync.out" "$HOME/.config/omarchy/hooks" "$state"
   rm -f "$HOME/shell-is-down" "$HOME/omarchy-version" "$HOME/session-locked" "$HOME/lock-is-broken" "$HOME/lock-wont-enable" \
-    "$HOME/lock-says" "$HOME/compositor-says" "$HOME/no-sleep" \
+    "$HOME/lock-says" "$HOME/compositor-says" "$HOME/no-sleep" "$HOME/rescan-ends-the-run" \
     "$HOME/cp-fails" "$HOME/cp-fails-for" "$HOME/cp-drops-a-file" "$HOME/mv-no-exchange" "$HOME/mv-fails-in"
   "$real_cp" -r "$plugin" "$plugins/$own"
   rm -rf "${plugins:?}/$own/.git"
@@ -288,7 +291,7 @@ sync enter "$plugins/$own" "$plugins/$own" off
 check "$([[ -e $HOME/notify.log ]] && echo told || echo quiet)" "quiet" "another Omarchy, companions off: nothing to say"
 sync enter "$plugins/$own"
 sync enter "$plugins/$own"
-check "$(grep -cxF "Liminal was made for Omarchy 4.6.1 This is Omarchy 4.7.0. If the menu, dock or a picker misbehaves: omarchy bar reset" "$HOME/notify.log" 2>/dev/null)" "1" "another Omarchy: said once that Liminal was made for a different one, with the way back"
+check "$(grep -cxF "Liminal was made for Omarchy 4.6.3 This is Omarchy 4.7.0. If the menu, dock or a picker misbehaves: omarchy bar reset" "$HOME/notify.log" 2>/dev/null)" "1" "another Omarchy: said once that Liminal was made for a different one, with the way back"
 echo "4.7.1-1" >"$HOME/omarchy-version"
 sync enter "$plugins/$own"
 check "$(grep -c "This is Omarchy 4.7" "$HOME/notify.log" 2>/dev/null)" "2" "an Omarchy newer still: said once more"
@@ -345,6 +348,43 @@ jq --arg id "$own.menu" '.bar.layout |= with_entries(.value |= map(select(.id !=
 check "$(on)" "clipboard dock emojis notifications osd reminders" "menu button taken off by hand: the companion reads as off"
 sync enter "$plugins/$own"
 check "$(on)" "$seven" "menu button taken off by hand: enter puts it back"
+
+# An update has the shell load the frame twice: the first run is ended once
+# it has copied the companions, before it says that a restart is needed.
+updated_and_cut_short() {
+  fresh
+  enter
+  echo "// newer" >>"$(a_file "$plugins/$own/companions/dock")"
+  rm -f "$HOME/notify.log"
+  touch "$HOME/rescan-ends-the-run"
+  enter 2>/dev/null
+}
+updated_and_cut_short
+check "$(told "restart shell") $(diff -rq "$plugins/$own/companions/dock" "$plugins/$own.dock" >/dev/null && echo same)" "0 same" "an update cut short after copying: nothing said yet"
+enter
+check "$(told "restart shell")" "1" "an update cut short after copying: the next run says the shell needs a restart"
+enter
+check "$(told "restart shell")" "1" "an update cut short after copying: said once"
+# Ended by the shell itself restarting: the new one has all of the update.
+sleep 0 & gone=$!; wait "$gone"
+updated_and_cut_short
+echo "$gone" >"$state/updated"
+enter
+check "$(told "restart shell") $([[ -e $state/updated ]] && echo noted)" "0 " "an update cut short by a restart: no restart asked for"
+# Run by hand in between, from a terminal: the note stays the shell's.
+updated_and_cut_short
+bash -c 'bash "$@" >/dev/null 2>&1; true' by-hand "$plugins/$own/bundle/sync.sh" enter "$plugins/$own"
+check "$(told "restart shell") $([[ -e $state/updated ]] && echo noted)" "0 noted" "an update cut short, then a run by hand: left for the shell's own run"
+enter
+check "$(told "restart shell") $([[ -e $state/updated ]] && echo noted)" "1 " "an update cut short, then a run by hand: the shell's own run says it"
+# Update Automatically's hook restarts the shell itself.
+updated_and_cut_short
+echo "$$" >"$state/updating"
+enter
+check "$(told "restart shell")" "0" "updated by the hook, which is still running: no restart asked for"
+echo "$gone" >"$state/updating"
+enter
+check "$(told "restart shell")" "1" "updated by the hook, which ended without a restart: asked for"
 
 # ------------------------------------------------------------- the folders
 # A companion's folder is replaced or removed only when Liminal made it and
@@ -525,6 +565,16 @@ fresh
 enter on off
 check "$(on) $(omarchys_lock)" " on" "companions off: Omarchy's lock screen stays, whatever the switch says"
 
+# Every release it has been tested on, not only the one the companions are
+# copies of: Liminal's lock screen is used, and nothing is said about it.
+for release in 4.6.1 4.6.2 4.6.3; do
+  fresh
+  echo "$release-1" >"$HOME/omarchy-version"
+  enter on
+  check "$(on) $(omarchys_lock)" "$all off" "Omarchy $release: Liminal's lock screen is used"
+  check "$(told "lock screen is off") $(told "Liminal was made for")" "0 0" "Omarchy $release: no notice that it is a different one"
+done
+
 # An Omarchy it is not known to work with: Omarchy's own stays, and a
 # notification says why, once.
 fresh
@@ -534,7 +584,7 @@ enter on
 check "$(on)" "$seven" "an unknown Omarchy: Liminal's lock screen is not switched on"
 check "$(omarchys_lock)" "on" "an unknown Omarchy: Omarchy's own lock screen stays"
 check "$([[ -e $plugins/$own.lock ]] && echo there || echo none)" "none" "an unknown Omarchy: the lock companion is not copied in"
-check "$(grep -cxF "Liminal's lock screen is off It is known to work with Omarchy 4.6.1, not 4.7.0. Omarchy's own lock screen is in use." "$HOME/notify.log")" "1" "an unknown Omarchy: says why, once"
+check "$(grep -cxF "Liminal's lock screen is off It has not been tested on Omarchy 4.7.0. Omarchy's own lock screen is in use." "$HOME/notify.log")" "1" "an unknown Omarchy: says why, once"
 check "$(( $(grep -F "lock screen is off" "$HOME/notify.log" | wc -c) < 125 ))" "1" "an unknown Omarchy: short enough to be shown whole"
 echo "dev (abc1234)" >"$HOME/omarchy-version"
 enter on
@@ -544,11 +594,11 @@ check "$(on) $(omarchys_lock)" "$seven on" "a development checkout of Omarchy: n
 # comes back, and Liminal's returns on a release it knows.
 fresh
 enter on
-echo "4.6.2-1" >"$HOME/omarchy-version"
+echo "4.7.0-1" >"$HOME/omarchy-version"
 enter on
 check "$(on)" "$seven" "Omarchy updated under it: Liminal's lock screen goes off"
 check "$(omarchys_lock)" "on" "Omarchy updated under it: Omarchy's own comes back"
-check "$(told "lock screen is off It is known to work with Omarchy 4.6.1, not 4.6.2.")" "1" "Omarchy updated under it: says why"
+check "$(told "lock screen is off It has not been tested on Omarchy 4.7.0.")" "1" "Omarchy updated under it: says why"
 rm -f "$HOME/omarchy-version"
 enter on
 check "$(on) $(omarchys_lock)" "$all off" "on a known release again: Liminal's lock screen is back"
@@ -663,8 +713,8 @@ for says in true nothing fails fails-false starting "Target not found." "not fal
   check "$(lock_records) $(sum "$plugins/$own.lock") $(rec lock)" "$before" "the lock says '$says', Liminal's switched off: it stays in charge for now"
   check "$(asked liminal:retry) $(quiet)" "2 quiet" "the lock says '$says', Liminal's switched off: to be tried again, nothing said"
   # The Omarchy release is not a known one any more.
-  echo "4.6.2-1" >"$HOME/omarchy-version"
-  echo "4.6.2" >"$state/omarchy"
+  echo "4.7.0-1" >"$HOME/omarchy-version"
+  echo "4.7.0" >"$state/omarchy"
   enter on
   check "$(lock_records) $(told "lock screen is off")" "${before%% *} 0" "the lock says '$says', an unknown Omarchy: it stays in charge for now, and is not said to be off"
   rm -f "$HOME/omarchy-version"

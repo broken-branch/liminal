@@ -4,7 +4,7 @@
 // root (shell/plugins/bar/Bar.qml) that widgets, PopupCard and KeyboardPanel
 // reach for, so the widgets the shell ships can sit on the frame's bar
 // unchanged. One for the whole plugin, shared by every screen's bar, as the
-// built-in bar's root is. Adapted from Omarchy 4.6.1 (MIT: see
+// built-in bar's root is. Adapted from Omarchy 4.6.3 (MIT: see
 // LICENSE.omarchy).
 //
 // It holds no layout engine: no dragging widgets along the bar or the bar to
@@ -253,6 +253,23 @@ Item {
 
   function releasePopout(owner) {
     if (activePopout === owner) activePopout = null
+  }
+
+  // Everything a widget has open, the one popout or not, as Omarchy's own bar
+  // closes them.
+  function closePopouts() {
+    var popouts = activePopout ? [activePopout] : []
+    for (var i = 0; i < slots.length; i++) {
+      var widget = slots[i] ? slots[i].item : null
+      if (widget && widget.opened === true && popouts.indexOf(widget) === -1) popouts.push(widget)
+    }
+    for (var j = 0; j < popouts.length; j++) {
+      try {
+        if (typeof popouts[j].close === "function") popouts[j].close()
+      } catch (error) {
+        console.warn("liminal: a bar popout did not close:", error)
+      }
+    }
   }
 
   function popoutSectionOf(owner) {

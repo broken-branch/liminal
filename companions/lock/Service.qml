@@ -1,4 +1,4 @@
-// Omarchy's lock screen service (shell/plugins/lock/Service.qml, Omarchy 4.6.1,
+// Omarchy's lock screen service (shell/plugins/lock/Service.qml, Omarchy 4.6.3,
 // MIT: see LICENSE.omarchy). Everything that locks, authenticates, blanks and
 // recovers is Omarchy's, unchanged. Changed in three ways, each marked "Liminal:":
 // the lock is drawn by LockHost (Caelestia's lock screen inside Liminal's frame,
@@ -892,6 +892,11 @@ Item {
         root.armBlankTimer(resumeMs)
         return
       }
+      // Blank only once input is idle, so the next input, even a locked
+      // binding that never reaches the lock view, is an idle-to-active
+      // transition that wakes the reader. lockIdleMonitor blanks when the
+      // quiet window ends.
+      if (!lockIdleMonitor.isIdle) return
       // Only a password check in flight should hold the display up. The
       // fingerprint PAM stays armed for the whole lock, so gating on
       // `authenticating` here would keep the panel lit until unlock.
@@ -899,17 +904,23 @@ Item {
     }
   }
 
-  // Hyprland lights the panel for any key, but a bound key like volume never
-  // reaches the lock surface, so nothing re-arms the blank and the lock stays
-  // lit. Blank once input has been quiet for the run-up and no countdown is
-  // pending, so the resume run-up is left alone.
+  // Hyprland lights the panel for any key, but a bound key like volume or
+  // power never reaches the lock surface, so nothing re-arms the blank or
+  // resumes the paused reader. Blank once input has been quiet for the run-up
+  // and no countdown is pending, so the resume run-up is left alone; input
+  // after a blank wakes the reader through the usual wake path.
   IdleMonitor {
     id: lockIdleMonitor
     enabled: root.lockRequested
     timeout: idleBlankTimer.idleMs / 1000
     respectInhibitors: false
     onIsIdleChanged: {
-      if (isIdle && root.lockRequested && !root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()
+      if (!root.lockRequested) return
+      if (isIdle) {
+        if (!root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()
+      } else if (root.fingerprintPaused) {
+        root.runWake()
+      }
     }
   }
 

@@ -1,4 +1,4 @@
-// Omarchy's lock view (shell/plugins/lock/LockView.qml, Omarchy 4.6.1, MIT: see
+// Omarchy's lock view (shell/plugins/lock/LockView.qml, Omarchy 4.6.3, MIT: see
 // LICENSE.omarchy), unchanged. LockHost draws it only where FrameLockView
 // does not load.
 import QtQuick

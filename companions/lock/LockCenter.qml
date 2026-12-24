@@ -162,7 +162,10 @@ ColumnLayout {
 
     // Never narrower than its hint, which a small screen's column would cut.
     readonly property real fullWidth: Math.max(root.centerWidth * 0.8, restWidth)
-    readonly property real restWidth: placeholderMetrics.width + leading.width + enter.width + row.spacing * 2 + 24
+    // The icon and the arrow are squares as high as the row: asking them for
+    // their width would ask the layout this width decides, which with
+    // animations off settled too narrow and cut the hint.
+    readonly property real restWidth: placeholderMetrics.width + 2 * (implicitHeight - 2 * row.anchors.margins) + row.spacing * 2 + 24
 
     Layout.alignment: Qt.AlignHCenter
     Layout.topMargin: Math.round(36 * root.view.centerScale)

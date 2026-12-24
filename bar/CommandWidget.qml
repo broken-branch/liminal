@@ -3,7 +3,7 @@
 // A layout entry of type "command": a label printed by a shell command run on
 // an interval, as plain text or Waybar-style JSON, with commands for clicks.
 // The built-in bar's CustomCommandModule, which is internal to its Bar.qml,
-// adapted here from Omarchy 4.6.1 (MIT: see LICENSE.omarchy).
+// adapted here from Omarchy 4.6.3 (MIT: see LICENSE.omarchy).
 import QtQuick
 import Quickshell.Io
 import qs.Commons
