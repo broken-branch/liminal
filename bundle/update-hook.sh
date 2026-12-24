@@ -14,6 +14,9 @@ dir="$HOME/.config/omarchy/plugins/$id"
 
 say() { echo "Liminal: $*"; }
 
+# While this runs, bundle/sync.sh does not ask for the restart that this does.
+note="${XDG_STATE_HOME:-$HOME/.local/state}/liminal/updating"
+
 version() { jq -r '.version // ""' "$dir/manifest.json" 2>/dev/null; }
 
 # The companions are copied beside Liminal by its frame once the shell has
@@ -58,6 +61,7 @@ update() {
   fi
 
   before=$(version)
+  { mkdir -p -- "${note%/*}" && printf '%s\n' "$$" >"$note"; } 2>/dev/null
   if ! timeout 180 omarchy plugin update "$id" --yes; then
     say "the update did not go through; nothing else was done"
     return 0
@@ -80,4 +84,5 @@ update() {
 }
 
 update || true
+rm -f -- "$note"
 exit 0

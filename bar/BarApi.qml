@@ -255,6 +255,23 @@ Item {
     if (activePopout === owner) activePopout = null
   }
 
+  // Everything a widget has open, the one popout or not, as Omarchy's own bar
+  // closes them.
+  function closePopouts() {
+    var popouts = activePopout ? [activePopout] : []
+    for (var i = 0; i < slots.length; i++) {
+      var widget = slots[i] ? slots[i].item : null
+      if (widget && widget.opened === true && popouts.indexOf(widget) === -1) popouts.push(widget)
+    }
+    for (var j = 0; j < popouts.length; j++) {
+      try {
+        if (typeof popouts[j].close === "function") popouts[j].close()
+      } catch (error) {
+        console.warn("liminal: a bar popout did not close:", error)
+      }
+    }
+  }
+
   function popoutSectionOf(owner) {
     var slot = slotOf(owner)
     return slot ? navigationRegions(slot.region).join(" ") : ""

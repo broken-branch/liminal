@@ -166,6 +166,8 @@ password:
 - 0.12.1 with its lock screen on updated to 0.12.2 on 4.6.1, then Omarchy
   itself updated to 4.6.3 and restarted: Liminal's lock screen still on, and
   working.
+- An update through Update Automatically's hook on 4.6.3: the shell restarted
+  once, and not asked for again.
 
 What a release needs before it goes in `lock_known` in `bundle/sync.sh` is
 the first three of these.

@@ -17,6 +17,8 @@ Ready for Omarchy 4.6.2 and 4.6.3.
   - Dock and app grid: the grid scrolls by touch and by pen, the menu and the
     grid close one another, and only a floating window is raised, so that
     going to a tiled one no longer changes the order windows are cycled in.
+  - Bar: `omarchy-shell shell hideAll`, new in Omarchy, closes what any widget
+    on the bar has open, custom modules included.
   - On-screen display: a headphone icon for the volume when headphones are in
     use (Omarchy 4.6.2 and later).
 - Fixed: after an update, the notification that asks for

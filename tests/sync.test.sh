@@ -366,10 +366,25 @@ check "$(told "restart shell")" "1" "an update cut short after copying: the next
 enter
 check "$(told "restart shell")" "1" "an update cut short after copying: said once"
 # Ended by the shell itself restarting: the new one has all of the update.
+sleep 0 & gone=$!; wait "$gone"
 updated_and_cut_short
-echo 1 >"$state/updated"
+echo "$gone" >"$state/updated"
 enter
 check "$(told "restart shell") $([[ -e $state/updated ]] && echo noted)" "0 " "an update cut short by a restart: no restart asked for"
+# Run by hand in between, from a terminal: the note stays the shell's.
+updated_and_cut_short
+bash -c 'bash "$@" >/dev/null 2>&1; true' by-hand "$plugins/$own/bundle/sync.sh" enter "$plugins/$own"
+check "$(told "restart shell") $([[ -e $state/updated ]] && echo noted)" "0 noted" "an update cut short, then a run by hand: left for the shell's own run"
+enter
+check "$(told "restart shell") $([[ -e $state/updated ]] && echo noted)" "1 " "an update cut short, then a run by hand: the shell's own run says it"
+# Update Automatically's hook restarts the shell itself.
+updated_and_cut_short
+echo "$$" >"$state/updating"
+enter
+check "$(told "restart shell")" "0" "updated by the hook, which is still running: no restart asked for"
+echo "$gone" >"$state/updating"
+enter
+check "$(told "restart shell")" "1" "updated by the hook, which ended without a restart: asked for"
 
 # ------------------------------------------------------------- the folders
 # A companion's folder is replaced or removed only when Liminal made it and

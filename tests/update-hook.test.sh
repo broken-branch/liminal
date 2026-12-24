@@ -36,6 +36,7 @@ case "$1 $2" in
     dir="$HOME/.config/omarchy/plugins/$3"
     git -C "$dir" fetch --quiet origin HEAD && git -C "$dir" merge --quiet --ff-only FETCH_HEAD >/dev/null 2>&1 || exit 1
     echo "Updated $3."
+    cat "$HOME/.local/state/liminal/updating" >"$HOME/noted-by-hook" 2>/dev/null
     # The frame's part (bundle/sync.sh): the companions copied in from the
     # new version, and that version noted.
     if [[ ! -e $HOME/frame-is-slow ]]; then
@@ -92,6 +93,7 @@ publish 1.0.1
 run
 check "$status" "0" "a new version: ends well"
 check "$(version)" "1.0.1" "a new version: installed"
+check "$([[ $(cat "$HOME/noted-by-hook") =~ ^[0-9]+$ ]] && echo noted) $(ls "$HOME/.local/state/liminal")" "noted synced" "a new version: noted that the hook is at it, until it is done"
 check "$(asked)" "plugin update $id --yes;restart shell;" "a new version: updated with Omarchy's own command, then the shell restarted, once"
 
 # The frame has not copied the companions in yet: the restart waits for it,

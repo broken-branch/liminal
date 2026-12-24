@@ -418,8 +418,9 @@ next time.
 - **Its own notes**, in `~/.local/state/liminal/`: a few small files. What it
   has told you, so that each notification is shown once; the record of the
   companion folders it made (`copies/`, a checksum each); whether this
-  machine had Liminal's lock screen before it became a switch; and the
-  version the companions were last copied from. Removed with the plugin.
+  machine had Liminal's lock screen before it became a switch; the version
+  the companions were last copied from; and, during an update, that the shell
+  has yet to be restarted. Removed with the plugin.
 - **Seven plugin folders** beside its own, eight with the lock screen, and
   the shell's record of them in `shell.json` (`plugins`, `disabledPlugins`,
   `cloneSourceRestores`, and the menu button in `bar.layout`). The folders

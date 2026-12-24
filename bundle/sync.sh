@@ -111,6 +111,9 @@ hook_mark="# liminal:update-hook"
 # known <version>: one of those releases.
 known() { [[ " ${lock_known[*]} " == *" $1 "* ]]; }
 
+# running_still <process id>: there is such a process.
+running_still() { [[ $1 =~ ^[0-9]+$ ]] && kill -0 "$1" 2>/dev/null; }
+
 hook_ours() { [[ -f $hook && ! -L $hook ]] && grep -qF -- "$hook_mark" "$hook" 2>/dev/null; }
 
 # hook_in <code-dir>: written from bundle/update-hook.sh, with the plugin's id.
@@ -398,7 +401,7 @@ lock_passed_over() {
 
 enter() {
   local code="${1:-$plugin}" want="${2:-on}" auto="${3:-off}" lock="${4:-}"
-  local src id name dest sum have changed=0 list source other try missing
+  local src id name dest sum have changed=0 updated=0 noted list source other try missing
   local running lock_use=0 lock_wait=0 lock_why="" lock_tried=0 says
   local -A outcome=()
   code="${code%/}"
@@ -473,7 +476,10 @@ enter() {
     elif [[ -n $sum ]] && put "$src" "$id" "$sum"; then
       outcome[$name]="current"
       changed=1
-      (( have )) && { mkdir -p -- "$state" && printf '%s\n' "$PPID" >"$state/updated"; } 2>/dev/null
+      if (( have )); then
+        updated=1
+        { mkdir -p -- "$state" && printf '%s\n' "$PPID" >"$state/updated"; } 2>/dev/null
+      fi
     else
       outcome[$name]="failed"
       echo "liminal: $dest could not be copied from $src; what was there is as it was" >&2
@@ -601,13 +607,15 @@ enter() {
   # A shell that is running keeps the code it has loaded from a folder, and
   # will not load a file added to that folder since. A companion replaced by
   # a newer one is only whole after the shell restarts.
-  # Noted when it is copied rather than kept in this run: an update has the
-  # shell load the frame twice, which ends the first run before it gets here.
-  # The note is the shell's process id, so that one that has restarted since
-  # is not asked to.
-  if [[ -f $state/updated ]]; then
-    [[ $(<"$state/updated") == "$PPID" ]] && tell "Liminal" "Liminal was updated. To finish, run: omarchy restart shell"
-    rm -f -- "$state/updated" 2>/dev/null
+  # It is noted when it is copied, too: an update has the shell load the
+  # frame twice, which ends the first run before it gets here. The note is the
+  # process id of what ran this, the shell: only a run of that same shell's
+  # says it for another, and one that is gone took the old code with it.
+  # Not said while bundle/update-hook.sh is about to restart the shell itself.
+  noted=$(cat -- "$state/updated" 2>/dev/null)
+  if ! running_still "$(cat -- "$state/updating" 2>/dev/null)"; then
+    (( updated )) || [[ $noted == "$PPID" ]] && tell "Liminal" "Liminal was updated. To finish, run: omarchy restart shell"
+    [[ $noted == "$PPID" ]] || ! running_still "$noted" && rm -f -- "$state/updated" 2>/dev/null
   fi
 
   # Said once: what becoming the bar changed, and the way back.
