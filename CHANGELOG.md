@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.1
+
+Two changes asked for in the Omarchy plugin marketplace's review.
+
+- **Which lock screen is in use only changes on a clear "not locked".** Before
+  Liminal switches its lock screen on or off, or replaces its folder, a lock
+  screen has to answer that the session is not locked. When it is locked, or
+  there is no answer, an error or anything else, the lock screen is left as it
+  is and it is tried again. Before, only a "locked" held a change back.
+- The same goes for disabling and removing Liminal, which did not ask before.
+  The rest is put back at once, and the lock screen as soon as it says that
+  the session is not locked.
+- If no lock screen is loaded at all, so that nothing can answer, Omarchy's
+  own is put back once the shell has said so for half a minute and Hyprland
+  says that the session is not locked.
+- **The compiled shader is checked against its source.** The tests on GitHub
+  build `blobs/blob.frag.qsb` again from `blobs/shaders/blob.frag` with the Qt
+  version it was built with, and fail unless it comes out the same, byte for
+  byte. `tests/shader.sh` does the same anywhere. The shader has not changed.
+
 ## 0.12.0
 
 Two changes asked for in the Omarchy plugin marketplace's review.

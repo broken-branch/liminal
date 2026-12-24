@@ -38,7 +38,9 @@
 #       companions' are removed too (those Liminal copied in and nobody has
 #       changed since), any of Omarchy's own left switched off
 #       with nothing standing in is switched back on, and Liminal's settings
-#       are taken out of shell.json.
+#       are taken out of shell.json. Liminal's lock screen goes last, once
+#       it says the session is not locked; until then this keeps running and
+#       asks again (lock_waits below), one such run at a time.
 #   sync.sh sum <folder>
 #       Prints the checksum of a folder, as kept in Liminal's record.
 #
@@ -58,8 +60,17 @@
 # Lock Screen switch, or "lock" named in companions), this Omarchy is a
 # release Liminal's is known to work with, its folder is the copy this
 # Liminal carries, and it answers once switched on. Otherwise Omarchy's own
-# stays, or is put back, and a notification says why. Nothing about the lock
-# is changed while the session is locked.
+# stays, or is put back, and a notification says why.
+#
+# Which lock screen is in charge, and the folder it is loaded from, is only
+# changed right after a lock screen has answered, literally, "false" to
+# whether the session is locked. "true", no answer, an error, a shell that is
+# still starting or anything else leaves the lock screen as it is, and it is
+# tried again a minute later (the frame is asked to, on stdout). There is one
+# exception, for when nothing is left that could answer: Omarchy's own lock
+# screen is put back, never Liminal's put in, when for half a minute on end
+# the running shell said that no lock screen is loaded, and the compositor,
+# asked last, says that the session is not locked (lock_settles below).
 #
 # Run by bundle/Bundle.qml. Safe to run by hand.
 
@@ -214,6 +225,8 @@ tidy() {
     left="${left%/}"
     id="${left##*/.}"
     id="${id%.liminal-old.*}"
+    # The lock screen's folder back in its place could have it loaded.
+    [[ $id == "$lock_id" ]] && ! lock_free && continue
     if [[ ! -e $plugins/$id && ! -L $plugins/$id ]]; then mv -T -- "$left" "$plugins/$id"; else rm -rf -- "$left"; fi
   done
   for left in "$plugins/.$own".*.liminal-new.*/; do
@@ -258,10 +271,12 @@ stand_in() {
     '[.[] | select(.clonedFrom == $source and .id != $not and .enabled)][0].id // ""' <<<"$1" 2>/dev/null
 }
 
+# All but the lock screen, which lock_back sees to.
 companions_off() {
   local list id
   list=$(listed) || return 0
   for id in $(installed_companions); do
+    [[ $id == "$lock_id" ]] && continue
     { is_enabled "$list" "$id" || owed "$id"; } && switch "$id" false
   done
 }
@@ -298,41 +313,94 @@ lock_kept() {
   return 0
 }
 
-# Omarchy's own lock screen back, if Liminal's has its place: Liminal's is
-# switched off, which has the shell switch Omarchy's back on, and if that
-# left Omarchy's off with nothing standing in for it, it is switched on. One
-# the user switched off themselves, with Liminal's never on, is not touched.
+# lock_says: asks the lock screen, once, whether the session is locked, which
+# locks nothing. Prints
+#   true, false  its answer, when it is literally that
+#   none         the shell is running and says that no lock screen is loaded
+#   unknown      anything else: no answer, an error, a shell that is still
+#                starting or is not there, an answer that is neither
+lock_says() {
+  local answer
+  if answer=$(omarchy-shell lock isLocked 2>/dev/null); then
+    [[ $answer == "true" || $answer == "false" ]] || answer="unknown"
+  elif [[ $(omarchy-shell lock isLocked 2>&1 >/dev/null | tail -n 1) == "Target not found." ]]; then
+    answer="none"
+  else
+    answer="unknown"
+  fi
+  printf '%s\n' "$answer"
+}
+
+# lock_free: the lock screen says, now, that the session is not locked. Asked
+# right before each change to which lock screen is in charge.
+lock_free() { [[ $(lock_says) == "false" ]]; }
+
+# lock_settles: as lock_says, but waits for a true or a false. A shell that
+# has just started loads its lock screen after it answers anything else, so
+# this waits as long as Omarchy's own restart does for one: half a minute
+# (longer, up to a minute, where each question goes unanswered).
+#
+# "none" is printed only when that was the answer every single time, the
+# shell still answers, and the compositor itself says that the session is not
+# locked (exit status 1; it has another for "cannot tell"). So there is no
+# lock that a change could strand, and nothing that will ever say "false".
+lock_settles() {
+  local try says none=1 until=$((SECONDS + 60))
+  for try in {1..120}; do
+    says=$(lock_says)
+    [[ $says == "true" || $says == "false" ]] && { printf '%s\n' "$says"; return 0; }
+    [[ $says == "none" ]] || none=0
+    (( SECONDS < until )) || break
+    sleep 0.25
+  done
+  if (( none )) && omarchy-shell shell ping >/dev/null 2>&1; then
+    omarchy-hyprland-session-locked >/dev/null 2>&1
+    (( $? == 1 )) && { echo none; return 0; }
+  fi
+  echo unknown
+}
+
+# lock_ours <list>: Liminal's lock screen has the place of Omarchy's.
+lock_ours() { is_enabled "$1" "$lock_id" || owed "$lock_id"; }
+
+# lock_back [answer]: Omarchy's own lock screen back, if Liminal's has its
+# place: Liminal's is switched off, which has the shell switch Omarchy's back
+# on, and if that left Omarchy's off with nothing standing in for it, it is
+# switched on. One the user switched off themselves, with Liminal's never on,
+# is not touched. answer is what lock_settles has just said, if it was asked.
+# False when it could not be done now, and is to be tried again.
 lock_back() {
-  local list
-  list=$(listed) || return 0
-  is_enabled "$list" "$lock_id" || owed "$lock_id" || return 0
+  local says="${1:-}" list
+  list=$(listed) || return 1
+  lock_ours "$list" || return 0
+  [[ -n $says ]] || says=$(lock_settles)
+  [[ $says == "false" || $says == "none" ]] || return 1
   switch "$lock_id" false
-  list=$(listed) || return 0
+  list=$(listed) || return 1
   if switched_off "$lock_source" && [[ -z $(stand_in "$list" "$lock_source") ]]; then
     switch "$lock_source" true
   fi
+  ! is_enabled "$list" "$lock_id"
 }
 
-# A lock screen is loaded and answering. It is asked whether the session is
-# locked, which locks nothing. A shell that has just started loads its lock
-# screen after it answers anything else, so this waits as long as Omarchy's
-# own restart does for one: half a minute.
-lock_answers() {
-  local try
-  for try in {1..120}; do
-    [[ $(omarchy-shell lock isLocked 2>/dev/null) =~ ^(true|false)$ ]] && return 0
-    sleep 0.25
-  done
-  return 1
+# lock_passed_over: Liminal's lock screen would be left off all the same:
+# another plugin stands in for Omarchy's, or the user switched Omarchy's off.
+lock_passed_over() {
+  local list
+  list=$(listed) || return 1
+  lock_ours "$list" && return 1
+  [[ -n $(stand_in "$list" "$lock_source" "$lock_id") ]] || switched_off "$lock_source"
 }
 
 enter() {
   local code="${1:-$plugin}" want="${2:-on}" auto="${3:-off}" lock="${4:-}"
   local src id name dest sum have changed=0 updated=0 list source other try missing
-  local running lock_use=0 lock_wait=0 lock_why="" lock_tried=0
+  local running lock_use=0 lock_wait=0 lock_why="" lock_tried=0 says
   local -A outcome=()
   code="${code%/}"
 
+  # A run of leave that still waits for the lock screen has nothing to do now.
+  rm -f -- "$state/leaving" 2>/dev/null
   if [[ $auto == "on" ]]; then hook_in "$code"; else hook_out; fi
   tidy
 
@@ -351,13 +419,7 @@ enter() {
     lock="off"
     [[ ",$want," == *",lock,"* ]] && lock="on"
   fi
-  if [[ $(omarchy-shell lock isLocked 2>/dev/null) == "true" ]]; then
-    # Locked right now: the lock screen in use is left as it is, whichever
-    # it is. Bundle.qml is asked to run this again later.
-    lock_wait=1
-    echo "liminal: the session is locked; the lock screen is left as it is for now" >&2
-    echo "liminal:retry"
-  elif [[ $lock == "on" ]]; then
+  if [[ $lock == "on" ]]; then
     if [[ " ${lock_known[*]} " == *" $running "* ]]; then
       lock_use=1
     else
@@ -393,10 +455,17 @@ enter() {
     fi
     rm -f -- "$state/kept-$name" 2>/dev/null
     wanted "$name" || continue
-    [[ $name == "lock" ]] && (( lock_wait )) && continue
     sum=$(sum_of "$src")
     if (( have )) && [[ $(recorded "$id") == "$sum" ]]; then
       outcome[$name]="current"
+    elif [[ $name == "lock" ]] && lock_passed_over; then
+      outcome[$name]="off"
+      echo "liminal: $lock_source is switched off or already replaced; leaving $id off" >&2
+    elif [[ $name == "lock" ]] && ! lock_free; then
+      # Locked, or nobody knows: the lock screen in use is left as it is,
+      # whichever it is, and so is its folder.
+      outcome[$name]="wait"
+      lock_wait=1
     elif [[ -n $sum ]] && put "$src" "$id" "$sum"; then
       outcome[$name]="current"
       changed=1
@@ -408,9 +477,9 @@ enter() {
   done
 
   # Liminal's lock screen only as the copy this Liminal carries.
-  if (( lock_use )) && [[ ${outcome[lock]:-failed} != "current" ]]; then
+  if (( lock_use && ! lock_wait )) && [[ ${outcome[lock]:-failed} != "current" ]]; then
     lock_use=0
-    lock_why="${outcome[lock]:-failed}"
+    [[ ${outcome[lock]:-failed} == "off" ]] || lock_why="${outcome[lock]:-failed}"
   fi
 
   # For bundle/update-hook.sh: the copies are those of this version.
@@ -430,11 +499,12 @@ enter() {
     done
   fi
 
-  list=$(listed) || return 0
+  # For bundle/Bundle.qml: run this again in a while.
+  list=$(listed) || { echo "liminal:retry"; return 0; }
   for id in $(installed_companions); do
     name="${id#"$own".}"
-    # The lock screen: left alone while the session is locked, and seen to
-    # below when it is not to be Liminal's.
+    # The lock screen: left alone while it is not known to be unlocked, and
+    # seen to below when it is not to be Liminal's.
     if [[ $name == "lock" ]] && { (( lock_wait )) || ! (( lock_use )); }; then continue; fi
     if ! wanted "$name"; then
       { is_enabled "$list" "$id" || owed "$id"; } && switch "$id" false
@@ -447,7 +517,10 @@ enter() {
       # On by the shell's record, with its built-in on as well: the record
       # is left from a Liminal whose folders were deleted by hand. Said
       # again, the shell switches the built-in off.
-      [[ -n $source ]] && ! switched_off "$source" && switch "$id" true
+      if [[ -n $source ]] && ! switched_off "$source"; then
+        if [[ $name == "lock" ]] && ! lock_free; then lock_wait=1; continue; fi
+        switch "$id" true
+      fi
       continue
     fi
     # Another plugin already stands in for this built-in: it stays in
@@ -464,24 +537,45 @@ enter() {
       echo "liminal: $source is switched off; leaving $id off" >&2
       continue
     fi
-    [[ $name == "lock" ]] && lock_tried=1
+    if [[ $name == "lock" ]]; then
+      lock_free || { lock_wait=1; continue; }
+      lock_tried=1
+    fi
     switch "$id" true
   done
 
   # The lock screen. Not to be Liminal's: Omarchy's own back, if Liminal's
   # had its place. Liminal's: it has to be on by the shell's record and
   # answering, or Omarchy's own comes back.
-  if ! (( lock_wait )); then
-    if (( lock_use )); then
-      list=$(listed)
-      if is_enabled "$list" "$lock_id"; then
-        lock_answers || lock_why="enable"
-      elif (( lock_tried )); then
-        lock_why="enable"
-      fi
-      [[ -n $lock_why ]] && lock_use=0
+  if (( lock_use && ! lock_wait )); then
+    if ! list=$(listed); then
+      lock_wait=1
+    elif is_enabled "$list" "$lock_id"; then
+      says=$(lock_settles)
+      case "$says" in
+        none) lock_why="enable" ;;
+        unknown) lock_wait=1 ;;
+      esac
+    elif (( lock_tried )); then
+      lock_why="enable"
     fi
-    (( lock_use )) || lock_back
+    [[ -n $lock_why ]] && lock_use=0
+  elif (( lock_wait )) && lock_ours "$list"; then
+    # Liminal's is in charge and did not say that a newer copy may go in. If
+    # that is because no lock screen is loaded at all, Omarchy's own comes
+    # back now, and answers when this is run again.
+    says=$(lock_settles)
+    [[ $says == "none" ]] && lock_back "$says"
+  fi
+  if ! (( lock_use || lock_wait )); then
+    lock_back "${says:-}" || lock_wait=1
+  fi
+  if (( lock_wait )); then
+    # Said in the shell's log once, not every minute.
+    said lock-wait || echo "liminal: the session is locked, or the lock screen does not say; it is left as it is and tried again every minute" >&2
+    echo "liminal:retry"
+  else
+    rm -f -- "$state/lock-wait" 2>/dev/null
     if [[ -n $lock_why ]]; then
       if ! said lock-off "$lock_why $running"; then
         local because rest="Omarchy's own lock screen is in use."
@@ -509,7 +603,7 @@ enter() {
 
   # Said once: what becoming the bar changed, and the way back.
   if ! said welcome; then
-    if (( lock_use )); then
+    if (( lock_use && ! lock_wait )); then
       tell "Liminal is now the bar" "The menu, dock, lock screen and window gaps are Liminal's too. To go back: omarchy bar reset"
     else
       tell "Liminal is now the bar" "The menu, dock and window gaps are Liminal's too, the lock screen is not. Undo: omarchy bar reset"
@@ -546,6 +640,8 @@ heal() {
   [[ -f $config ]] || return 0
   list=$(listed) || return 0
   for id in $(jq -r --arg own "$own" '(.cloneSourceRestores // [])[] | select(startswith($own + "."))' "$config" 2>/dev/null); do
+    # lock_back does this for the lock screen, once it may.
+    [[ $id == "$lock_id" ]] && continue
     is_enabled "$list" "$id" && continue
     source="omarchy.${id#"$own".}"
     switched_off "$source" || continue
@@ -573,39 +669,23 @@ forget() {
   fi
 }
 
-leave() {
-  local config="${1:-}" lua="${2:-}" glass="${3:-}" menu="${4:-}" menu_script="${5:-}" try alive=0 id list sum kept=0
+installed() { [[ -f $plugin/manifest.json ]]; }
 
-  sleep 3
-  # A shell that is restarting needs a moment before it answers.
-  for try in {1..20}; do
-    omarchy-shell shell ping >/dev/null 2>&1 && { alive=1; break; }
-    sleep 0.5
-  done
-  (( alive )) || exit 0
+# is_bar <shell.json>: Liminal is the bar.
+is_bar() { [[ -f $1 && $(jq -r '.bar.id // ""' "$1" 2>/dev/null) == "$own" ]]; }
 
-  if [[ -f $plugin/manifest.json ]]; then
-    # Still installed. Still the bar: the shell restarted, or reloaded it.
-    [[ -f $config && $(jq -r '.bar.id // ""' "$config" 2>/dev/null) == "$own" ]] && exit 0
-    windows_own "$lua"
-    style_out "$glass" "$menu" "$menu_script"
-    hook_out
-    lock_back
-    companions_off
-    exit 0
-  fi
-
-  # Removed: the companions go with it, each once it is switched off, if it
-  # is a copy Liminal made and nobody has changed. Any other folder of that
-  # name stays, switched off.
-  windows_own "$lua"
-  style_out "$glass" "$menu" "$menu_script"
-  hook_out
-  lock_back
-  companions_off
+# clear_out <shell.json> [lock]: the companions' folders, each once it is
+# switched off, if it is a copy Liminal made and nobody has changed. Any other
+# folder of that name stays, switched off, and is counted in `kept`. The lock
+# screen's only when told to. And Liminal's settings, unless a Liminal is the
+# bar again already.
+clear_out() {
+  local config="$1" list id
+  kept=0
   tidy
   if list=$(listed); then
     for id in $(installed_companions); do
+      [[ $id == "$lock_id" && ${2:-} != "lock" ]] && continue
       is_enabled "$list" "$id" && continue
       if ours "$id"; then
         rm -rf -- "${plugins:?}/${id:?}"
@@ -615,14 +695,88 @@ leave() {
     done
     omarchy-shell -q shell rescanPlugins >/dev/null 2>&1
     sleep 1
-    if (( kept )); then
-      tell "Liminal was removed" "$kept plugin folder(s) named $own.* were changed or not Liminal's copies, and were kept."
-    fi
   fi
   heal "$config"
+  is_bar "$config" || forget "$config"
+}
+
+# lock_home <shell.json>: lock_back for when Liminal has left. 0: done, or
+# there was nothing to do. 1: not now. 2: Liminal is the bar again, whose
+# frame sees to the lock screen.
+lock_home() {
+  local list says
+  list=$(listed) || return 1
+  lock_ours "$list" || return 0
+  says=$(lock_settles)
+  installed && is_bar "$1" && return 2
+  lock_back "$says"
+}
+
+# lock_waits <shell.json>: Liminal's lock screen is still in charge and its
+# frame, which would try again, is gone. So this does, every ten seconds: a
+# session can stay locked for hours. One run at a time: the newest notes its
+# process id, and one that finds another's there (or none: Liminal is back)
+# ends. So does one whose shell has been gone for a minute (a logout). False
+# when it ended without the lock screen being handed back.
+lock_waits() {
+  local note="$state/leaving" down=0 rc=1
+  { mkdir -p -- "$state" && printf '%s\n' "$$" >"$note"; } 2>/dev/null || return 1
+  while sleep 10; do
+    [[ $(cat -- "$note" 2>/dev/null) == "$$" ]] || return 1
+    if ! omarchy-shell shell ping >/dev/null 2>&1; then
+      down=$((down + 1))
+      (( down < 6 )) && continue
+      break
+    fi
+    down=0
+    lock_home "$1"
+    case $? in
+      0) rc=0; break ;;
+      2) break ;;
+    esac
+  done
+  [[ $(cat -- "$note" 2>/dev/null) == "$$" ]] && rm -f -- "$note"
+  return "$rc"
+}
+
+leave() {
+  local config="${1:-}" lua="${2:-}" glass="${3:-}" menu="${4:-}" menu_script="${5:-}" try alive=0 kept=0
+
+  sleep 3
+  # A shell that is restarting needs a moment before it answers.
+  for try in {1..20}; do
+    omarchy-shell shell ping >/dev/null 2>&1 && { alive=1; break; }
+    sleep 0.5
+  done
+  (( alive )) || exit 0
+
+  # Still installed and still the bar: the shell restarted, or reloaded it.
+  installed && is_bar "$config" && exit 0
+
+  windows_own "$lua"
+  style_out "$glass" "$menu" "$menu_script"
+  hook_out
+  companions_off
+
+  # The lock screen last. While it has to wait, what else a removal clears
+  # away does not.
+  lock_home "$config"
+  case $? in
+    0) ;;
+    2) exit 0 ;;
+    *)
+      installed || clear_out "$config"
+      lock_waits "$config" || exit 0
+      ;;
+  esac
+
+  # Removed: the companions' folders go too, and what Liminal had noted.
+  installed && exit 0
+  clear_out "$config" lock
+  if (( kept )); then
+    tell "Liminal was removed" "$kept plugin folder(s) named $own.* were changed or not Liminal's copies, and were kept."
+  fi
   rm -rf -- "${state:?}"
-  # The settings too, unless a Liminal is the bar again already.
-  [[ -f $config && $(jq -r '.bar.id // ""' "$config" 2>/dev/null) == "$own" ]] || forget "$config"
 }
 
 case "$mode" in

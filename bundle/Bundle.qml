@@ -128,8 +128,8 @@ Item {
     })
   }
 
-  // The session was locked, so the script left the lock screen as it was:
-  // once more in a while.
+  // The session was locked, or the lock screen did not say, so the script left
+  // it as it was: once more in a while. One timer, so at most one run waits.
   Timer {
     id: later
 

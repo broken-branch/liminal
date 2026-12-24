@@ -37,15 +37,35 @@ cat >"$work/bin/omarchy-shell" <<'STUB'
 config="$HOME/.config/omarchy/shell.json"
 [[ -e $HOME/shell-is-down ]] && exit 1
 # `lock isLocked`, the one thing asked of a lock screen here: answered by
-# whichever is switched on, if one is and it loaded. Anything else asked of
-# it is noted and refused.
+# whichever is switched on, if one is and it loaded; if not, the way the real
+# omarchy-shell says that there is none (Omarchy 4.6.1: on stderr, exit
+# status 1). Anything else asked of it is noted and refused.
+#
+# $HOME/lock-says has it answer something else, one line for each time it is
+# asked, the last one from then on: true, false, nothing (no answer, and no
+# error), fails, fails-false (says false, but fails), starting (what a shell
+# that is still starting comes to), as-is (as without the file), or any other
+# text, which is the answer.
 if [[ ${1:-} == "lock" ]]; then
   [[ ${2:-} == "isLocked" ]] || { echo "$*" >>"$HOME/asked-to-lock.log"; exit 1; }
+  says="as-is"
+  if [[ -s $HOME/lock-says ]]; then
+    says=$(head -n 1 "$HOME/lock-says")
+    (( $(wc -l <"$HOME/lock-says") > 1 )) && sed -i 1d "$HOME/lock-says"
+  fi
+  case "$says" in
+    as-is) ;;
+    nothing) exit 0 ;;
+    fails) echo "omarchy-shell is not responding" >&2; exit 1 ;;
+    fails-false) echo false; exit 1 ;;
+    starting) echo "omarchy-shell is not ready" >&2; exit 1 ;;
+    *) echo "$says"; exit 0 ;;
+  esac
   [[ -e $HOME/session-locked ]] && { echo true; exit 0; }
   mine=$(jq -r '[(.plugins // [])[] | select(.id | endswith(".lock"))] | length' "$config")
   own_off=$(jq -r '((.disabledPlugins // []) | index("omarchy.lock")) != null' "$config")
-  if (( mine )) && [[ -e $HOME/lock-is-broken ]]; then echo "Target not found: lock"; exit 0; fi
-  if (( ! mine )) && [[ $own_off == "true" ]]; then echo "Target not found: lock"; exit 0; fi
+  if (( mine )) && [[ -e $HOME/lock-is-broken || ! -d $(echo "$HOME"/.config/omarchy/plugins/*.lock) ]]; then echo "Target not found." >&2; exit 1; fi
+  if (( ! mine )) && [[ $own_off == "true" ]]; then echo "Target not found." >&2; exit 1; fi
   echo false; exit 0
 fi
 [[ ${1:-} == "shell" ]] || exit 1
@@ -140,6 +160,22 @@ printf '#!/bin/bash\necho "$*" >>"$HOME/hyprctl.log"\n' >"$work/bin/hyprctl"
 printf '#!/bin/bash\necho "$*" >>"$HOME/notify.log"\n' >"$work/bin/omarchy-notification-send"
 # The Omarchy release the stand-in machine runs: the companions' own, unless a test says otherwise.
 printf '#!/bin/bash\ncat "$HOME/omarchy-version" 2>/dev/null || echo "4.6.1-1"\n' >"$work/bin/omarchy-version"
+# What the compositor says of the session, by its exit status as Omarchy's own
+# has it: 0 locked, 1 not locked, 2 cannot tell.
+cat >"$work/bin/omarchy-hyprland-session-locked" <<'STUB'
+#!/bin/bash
+[[ -e $HOME/compositor-says ]] && exit "$(<"$HOME/compositor-says")"
+[[ -e $HOME/session-locked ]] && exit 0
+exit 1
+STUB
+# A sleep that is all but skipped where a test says so, for the script's
+# waits: they are counted in tries.
+real_sleep=$(command -v sleep)
+cat >"$work/bin/sleep" <<STUB
+#!/bin/bash
+[[ -e \$HOME/no-sleep ]] && exec "$real_sleep" 0.01
+exec "$real_sleep" "\$@"
+STUB
 # cp and mv that can be made to fail, to see what a copy that goes wrong
 # leaves behind. Unless told to, they are the real ones.
 real_cp=$(command -v cp)
@@ -190,6 +226,7 @@ state="$HOME/.local/state/liminal"
 fresh() {
   rm -rf "${plugins:?}"/* "${plugins:?}"/.[!.]* "$HOME"/*.log "$HOME/sync.out" "$HOME/.config/omarchy/hooks" "$state"
   rm -f "$HOME/shell-is-down" "$HOME/omarchy-version" "$HOME/session-locked" "$HOME/lock-is-broken" "$HOME/lock-wont-enable" \
+    "$HOME/lock-says" "$HOME/compositor-says" "$HOME/no-sleep" \
     "$HOME/cp-fails" "$HOME/cp-fails-for" "$HOME/cp-drops-a-file" "$HOME/mv-no-exchange" "$HOME/mv-fails-in"
   "$real_cp" -r "$plugin" "$plugins/$own"
   rm -rf "${plugins:?}/$own/.git"
@@ -587,12 +624,131 @@ check "$(cat "$config")" "$before" "switched on while the session is locked: Oma
 check "$([[ -e $plugins/$own.lock ]] && echo there || echo none)" "none" "switched on while the session is locked: nothing copied in yet"
 rm -f "$HOME/session-locked"
 
+# Which lock screen is in charge, and its folder, is only changed on a literal
+# "false". On anything else it all stays as it is, the frame is asked to try
+# again, once for each run, and nothing is said to the user.
+lock_records() { jq -cS '[(.plugins // [])[] | select(.id | endswith(".lock"))], ((.disabledPlugins // []) | index("omarchy.lock") != null), [(.cloneSourceRestores // [])[] | select(endswith(".lock"))]' "$config"; }
+quiet() { [[ -e $HOME/notify.log ]] && cat "$HOME/notify.log" || echo quiet; }
+echo "what a lock screen may answer: about a minute" >&2
+for says in true nothing fails fails-false starting "Target not found." "not false"; do
+  # Omarchy's in charge, Liminal's asked for.
+  fresh
+  enter
+  touch "$HOME/no-sleep"
+  rm -f "$HOME/notify.log" "$HOME/sync.out"
+  before=$(lock_records)
+  echo "$says" >"$HOME/lock-says"
+  enter on
+  check "$(lock_records)" "$before" "the lock says '$says', Liminal's asked for: Omarchy's stays in charge"
+  check "$([[ -e $plugins/$own.lock ]] && echo there || echo none)" "none" "the lock says '$says', Liminal's asked for: its folder is not copied in"
+  check "$(asked liminal:retry) $(quiet)" "1 quiet" "the lock says '$says', Liminal's asked for: to be tried again, nothing said"
+  enter on
+  enter on
+  check "$(lock_records) $(asked liminal:retry) $(quiet)" "$before 3 quiet" "the lock says '$says' three runs in a row: as it was, asked for again once each, nothing said"
+  check "$(on)" "$seven" "the lock says '$says': the other seven are on all the same"
+  echo false >"$HOME/lock-says"
+  enter on
+  check "$(on) $(omarchys_lock) $(asked liminal:retry)" "$all off 3" "the lock says '$says', then false on a later run: Liminal's is in charge, and nothing more to try"
+
+  # Liminal's in charge, a newer copy of it carried.
+  rm -f "$HOME/notify.log" "$HOME/sync.out"
+  echo "// newer" >>"$(a_file "$plugins/$own/companions/lock")"
+  before="$(lock_records) $(sum "$plugins/$own.lock") $(rec lock)"
+  echo "$says" >"$HOME/lock-says"
+  enter on
+  check "$(lock_records) $(sum "$plugins/$own.lock") $(rec lock)" "$before" "the lock says '$says', a newer copy carried: its folder and record are as they were"
+  check "$(asked liminal:retry) $(quiet)" "1 quiet" "the lock says '$says', a newer copy carried: to be tried again, nothing said"
+  # And switched off.
+  enter off
+  check "$(lock_records) $(sum "$plugins/$own.lock") $(rec lock)" "$before" "the lock says '$says', Liminal's switched off: it stays in charge for now"
+  check "$(asked liminal:retry) $(quiet)" "2 quiet" "the lock says '$says', Liminal's switched off: to be tried again, nothing said"
+  # The Omarchy release is not a known one any more.
+  echo "4.6.2-1" >"$HOME/omarchy-version"
+  echo "4.6.2" >"$state/omarchy"
+  enter on
+  check "$(lock_records) $(told "lock screen is off")" "${before%% *} 0" "the lock says '$says', an unknown Omarchy: it stays in charge for now, and is not said to be off"
+  rm -f "$HOME/omarchy-version"
+  echo false >"$HOME/lock-says"
+  enter on
+  check "$(diff -rq "$plugins/$own/companions/lock" "$plugins/$own.lock" >/dev/null && echo same) $(on)" "same $all" "the lock says '$says', then false on a later run: the newer copy is in"
+  enter off
+  check "$(on) $(omarchys_lock)" "$seven on" "the lock says 'false', Liminal's switched off: Omarchy's is back"
+  check "$(grep -c "tried again every minute" "$HOME/sync.log")" "2" "the lock says '$says': the shell's log has it once for each of the two waits, not for each of the six runs"
+done
+
+# No true or false at first (the shell is still starting), then one: the same
+# run waits for it.
+fresh
+enter on
+touch "$HOME/no-sleep"
+printf 'starting\nstarting\nas-is\n' >"$HOME/lock-says"
+rm -f "$HOME/sync.out"
+enter off
+check "$(on) $(omarchys_lock) $(asked liminal:retry)" "$seven on 0" "a shell that is still starting, then false: Omarchy's lock screen is back in the same run"
+
+# Nothing is loaded that could ever answer. Omarchy's own comes back, but only
+# if the compositor says that the session is not locked.
+for compositor in 0 2 127; do
+  fresh
+  enter on
+  touch "$HOME/no-sleep" "$HOME/lock-is-broken"
+  rm -f "$HOME/notify.log" "$HOME/sync.out"
+  echo "$compositor" >"$HOME/compositor-says"
+  before=$(lock_records)
+  enter on
+  enter off
+  check "$(lock_records) $(asked liminal:retry) $(quiet)" "$before 2 quiet" "no lock screen loaded, the compositor's answer is $compositor: left as it is, to be tried again"
+  rm -f "$HOME/compositor-says"
+  enter on
+  check "$(on) $(omarchys_lock) $(told "It could not be switched on.")" "$seven on 1" "no lock screen loaded, then the compositor says not locked: Omarchy's is back, and why is said"
+done
+# Once in a while a different answer: something is there, or was.
+fresh
+enter on
+touch "$HOME/no-sleep" "$HOME/lock-is-broken"
+printf 'as-is\nas-is\nfails\nfails\nas-is\n' >"$HOME/lock-says"
+rm -f "$HOME/sync.out"
+before=$(lock_records)
+enter off
+check "$(lock_records) $(asked liminal:retry)" "$before 1" "no lock screen loaded, but not every time: left as it is, to be tried again"
+# A newer copy carried, and the one in charge never loads: Omarchy's comes
+# back first, answers, and the newer copy goes in on the next run.
+rm -f "$HOME/lock-says" "$HOME/sync.out"
+echo "// newer" >>"$(a_file "$plugins/$own/companions/lock")"
+enter on
+check "$(on) $(omarchys_lock) $(asked liminal:retry)" "$seven on 1" "a lock companion that does not load, a newer copy carried: Omarchy's comes back first"
+rm -f "$HOME/lock-is-broken"
+enter on
+check "$(on) $(omarchys_lock) $(asked liminal:retry)" "$all off 1" "and the newer copy is in charge after the next run"
+# Its folder deleted by hand while it was in charge: no lock screen at all.
+fresh
+enter on
+touch "$HOME/no-sleep"
+rm -rf "${plugins:?}/$own.lock" "$HOME/sync.out"
+check "$(omarchy-shell lock isLocked 2>&1)" "Target not found." "the lock companion's folder deleted by hand: no lock screen is loaded"
+enter on
+check "$(omarchys_lock) $(omarchy-shell lock isLocked) $(asked liminal:retry)" "on false 1" "the lock companion's folder deleted by hand: Omarchy's comes back"
+enter on
+check "$(on) $(omarchys_lock)" "$all off" "the lock companion's folder deleted by hand: and Liminal's again on the next run"
+
+# Another plugin's lock screen that never answers: nothing of Liminal's to
+# change, so nothing to try again.
+fresh
+mkdir -p "$plugins/someone.lock"
+jq -n '{id: "someone.lock", kinds: ["service"], omarchy: {clonedFrom: "omarchy.lock"}}' >"$plugins/someone.lock/manifest.json"
+omarchy-shell -q shell setPluginEnabled someone.lock true >/dev/null
+echo nothing >"$HOME/lock-says"
+enter on
+check "$(on) $(asked liminal:retry)" "$seven 0" "another plugin's lock screen in charge: Liminal's stays off, and nothing to try again"
+
 # Omarchy's lock screen switched off by hand, Liminal's never on: not
 # Liminal's to switch back on.
 fresh
 omarchy-shell -q shell setPluginEnabled omarchy.lock false >/dev/null
 enter
 check "$(omarchys_lock)" "off" "Omarchy's lock screen switched off by hand: stays off"
+enter on
+check "$(on) $(omarchys_lock) $(asked liminal:retry)" "$seven off 0" "Omarchy's lock screen switched off by hand, Liminal's asked for: both stay off, and nothing to try again"
 
 # Kept from before there was a switch (0.11.1 and earlier), decided once.
 # In use at the time: kept on until the setting is written, then the
@@ -639,6 +795,57 @@ enter on
 jq '.bar.id = "omarchy.bar"' "$config" >"$work/tmp.json" && cat "$work/tmp.json" >"$config"
 sync leave "$plugins/$own" "$config" ""
 check "$(on)/$(off)" "/" "leave for another bar with the lock screen on: every companion off, Omarchy's lock screen and the rest back"
+
+# The same with the session locked, or a lock screen that does not say. The
+# frame that would try again is gone, so the script keeps asking, one run at a
+# time, and changes nothing until it hears false.
+other_bar() { jq --arg bar "${1:-omarchy.bar}" '.bar.id = $bar' "$config" >"$work/tmp.json" && cat "$work/tmp.json" >"$config"; }
+waits() { [[ -n $(cat "$state/leaving" 2>/dev/null) ]]; }
+until_true() { local tries; for (( tries = 0; tries < 200; tries++ )); do "$@" && return 0; "$real_sleep" 0.1; done; return 1; }
+ended() { ! kill -0 "$1" 2>/dev/null; }
+is_noted() { [[ $(cat "$state/leaving" 2>/dev/null) == "$1" ]]; }
+for says in true nothing garbage; do
+  fresh
+  enter on
+  other_bar
+  touch "$HOME/no-sleep"
+  before=$(lock_records)
+  echo "$says" >"$HOME/lock-says"
+  bash "$plugins/$own/bundle/sync.sh" leave "$plugins/$own" "$config" "" 2>>"$HOME/sync.log" >/dev/null &
+  waiting=$!
+  until_true waits
+  "$real_sleep" 1
+  check "$(on) $(lock_records)" "lock $before" "leave, the lock says '$says': the other seven are off, Liminal's lock screen is left in charge"
+  echo false >"$HOME/lock-says"
+  until_true ended "$waiting"
+  check "$(ended "$waiting" && echo ended) $(on)/$(off) $(waits && echo waits)" "ended / " "leave, the lock says '$says', then false: Omarchy's lock screen is back, and the run ends"
+done
+# A second run takes over from the first, and Liminal being the bar again
+# ends it.
+fresh
+enter on
+other_bar
+touch "$HOME/no-sleep" "$HOME/session-locked"
+before=$(lock_records)
+bash "$plugins/$own/bundle/sync.sh" leave "$plugins/$own" "$config" "" 2>>"$HOME/sync.log" >/dev/null &
+first=$!
+until_true is_noted "$first"
+bash "$plugins/$own/bundle/sync.sh" leave "$plugins/$own" "$config" "" 2>>"$HOME/sync.log" >/dev/null &
+second=$!
+until_true ended "$first"
+check "$(ended "$first" && echo ended) $(ended "$second" || echo waits)" "ended waits" "leave twice while locked: only the newest run keeps waiting"
+other_bar "$own"
+enter on
+until_true ended "$second"
+check "$(ended "$second" && echo ended) $(lock_records)" "ended $before" "Liminal is the bar again: nothing waits any more, and its lock screen was never touched"
+# The shell is gone for good (a logout): the wait ends.
+other_bar
+bash "$plugins/$own/bundle/sync.sh" leave "$plugins/$own" "$config" "" 2>>"$HOME/sync.log" >/dev/null &
+waiting=$!
+until_true is_noted "$waiting"
+touch "$HOME/shell-is-down"
+until_true ended "$waiting"
+check "$(ended "$waiting" && echo ended) $(lock_records)" "ended $before" "the shell gone while leave waits: it ends, with the lock screen as it was"
 
 # ------------------------------------------------- update automatically
 
@@ -762,6 +969,33 @@ check "$(off)" "" "leave after removal: Omarchy's own all back"
 check "$(owed)" "0" "leave after removal: nothing still owed"
 check "$(jq -c '.bar.liminal // "gone"' "$config")" '"gone"' "leave after removal: Liminal's settings taken out of shell.json"
 check "$(jq -r '.disabledPlugins | join(" ")' "$config")" "omarchy.idle" "leave after removal: what the user had switched off stays off"
+
+# Removed while the session is locked: everything but the lock screen goes at
+# once, and that once it says false.
+fresh
+enter on
+other_bar
+rm -rf "${plugins:?}/$own"
+touch "$HOME/no-sleep" "$HOME/session-locked"
+before="$(lock_records) $(sum "$plugins/$own.lock")"
+bash "$plugin/bundle/sync.sh" leave "$plugins/$own" "$config" "" "$own" 2>>"$HOME/sync.log" >/dev/null &
+waiting=$!
+until_true waits
+"$real_sleep" 1
+check "$(folders) $(on)" "$own.lock lock" "removal while locked: the other seven folders go, the lock companion's stays, in charge"
+check "$(lock_records) $(sum "$plugins/$own.lock")" "$before" "removal while locked: and nothing of it is changed"
+rm -f "$HOME/session-locked"
+until_true ended "$waiting"
+check "$(folders)/$(on)/$(off)/$(owed) $([[ -e $state ]] && echo kept || echo gone)" "///0 gone" "removal, unlocked: its folder goes, Omarchy's lock screen is back, and nothing is left"
+
+# Removed with a lock companion that never loaded.
+fresh
+enter on
+other_bar
+rm -rf "${plugins:?}/$own"
+touch "$HOME/no-sleep" "$HOME/lock-is-broken"
+sync_gone leave "$plugins/$own" "$config" "" "$own"
+check "$(folders)/$(on)/$(off)" "//" "removal, no lock screen loaded and the session not locked: Omarchy's is back"
 
 # Removed, with one companion's folder edited and another replaced by a
 # plugin of the same name that is not Liminal's: those two stay.

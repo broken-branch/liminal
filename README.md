@@ -87,7 +87,14 @@ Otherwise Omarchy's own stays, or is put back, and a notification says why:
 - Its folder could be copied in, and is the copy this Liminal carries.
 - The shell switched it on, and a lock screen answers afterwards.
 
-Nothing about the lock screen is changed while the session is locked.
+Which lock screen is in use, and Liminal's lock screen folder, only change
+right after a lock screen has said that the session is not locked. While it is
+locked, or when no clear answer comes (the shell is still starting, say),
+everything stays as it is and Liminal tries again every minute, or every ten
+seconds once Liminal is disabled or removed. The one exception is when no lock
+screen is loaded that could answer: if the shell says so for half a minute on
+end and Hyprland says the session is not locked, Omarchy's own lock screen is
+put back.
 
 If you used Liminal 0.11.1 or earlier, where the lock screen came with the
 rest, it stays on: the first start after the update turns the setting on for

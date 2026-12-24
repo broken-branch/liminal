@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.broken-branch.liminal.osd",
   "name": "Liminal OSD",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "author": "Michael Klund",
   "license": "GPL-3.0-only",
   "description": "Omarchy's on-screen display, drawn by Liminal as a popout from the frame's right edge. Omarchy's own card wherever the frame is not showing.",

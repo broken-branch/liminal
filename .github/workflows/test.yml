@@ -34,3 +34,24 @@ jobs:
         run: tests/sync.test.sh
       - name: The update hook
         run: tests/update-hook.test.sh
+
+  # The compiled shader that ships (blobs/blob.frag.qsb) is built again from
+  # its source and has to come out the same, byte for byte. qsb's output can
+  # differ between Qt versions, so this uses the very package it was built
+  # with: Arch Linux's own, signed, from Arch's archive of its repositories as
+  # they were on one day, in Arch's own image, named by its digest.
+  shader:
+    runs-on: ubuntu-latest
+    container: archlinux:base-20261220.0.641360@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install qt6-shadertools 6.12.1-1
+        run: |
+          echo 'Server = https://archive.archlinux.org/repos/2026/12/22/$repo/os/$arch' >/etc/pacman.d/mirrorlist
+          pacman -Syuu --noconfirm --needed qt6-shadertools
+          test "$(pacman -Q qt6-shadertools)" = "qt6-shadertools 6.12.1-1"
+      - name: The compiled shader is what its source compiles to
+        run: tests/shader.sh
