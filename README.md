@@ -80,8 +80,8 @@ screen; they only choose whose lock screen is used the next time it locks.
 Even switched on, Liminal's lock screen is used only when all of this holds.
 Otherwise Omarchy's own stays, or is put back, and a notification says why:
 
-- This Omarchy is a release Liminal's lock screen is known to work with.
-  Today that is 4.6.1. After an Omarchy update to a release it does not know,
+- This Omarchy is a release Liminal's lock screen has been tested on. Today
+  those are 4.6.1, 4.6.2 and 4.6.3. After an Omarchy update to a release it does not know,
   Omarchy's own lock screen is back the next time the shell starts, until a
   Liminal that knows that release is installed.
 - Its folder could be copied in, and is the copy this Liminal carries.
@@ -308,16 +308,17 @@ Said plainly, for anyone deciding whether to install or list it:
   While a companion is on, the built-in of the same name is off; the shell
   puts it back when the companion goes off.
 - **The companions are copies of one Omarchy release's.** They were taken
-  from Omarchy 4.6.1 and stay as they were when Omarchy moves on, as any
-  plugin cloned from a built-in does. On another release Liminal says so
-  once, in a notification, since a copy may then lack something the newer
-  Omarchy expects of its own. `omarchy bar reset` goes back to Omarchy's
+  from Omarchy 4.6.3 and stay as they were when Omarchy moves on, as any
+  plugin cloned from a built-in does. On a release Liminal has not been
+  tested on (it has on 4.6.1, 4.6.2 and 4.6.3) it says so once, in a
+  notification, since a copy may then lack something the newer Omarchy
+  expects of its own. `omarchy bar reset` goes back to Omarchy's
   own bar and the rest; to hand back only some of them until Liminal
   catches up, use `companions` (see [Settings](#settings)).
 - **The lock screen is opt-in.** Omarchy's own lock screen stays unless you
   switch Liminal's on, and then only on an Omarchy release it is known to
   work with ([The lock screen](#the-lock-screen)). The lock companion is
-  Omarchy 4.6.1's lock screen with a different view on top. Locking, the
+  Omarchy 4.6.3's lock screen with a different view on top. Locking, the
   password check and the fingerprint reader are Omarchy's code, unchanged,
   and the password never leaves it. If the view fails to load, Omarchy's own
   is drawn. A stand-in for the lock screen is given the shell's
@@ -528,7 +529,8 @@ Omarchy's own bar in the meantime: `omarchy bar reset`.
 
 ## Dependencies
 
-- Omarchy 4.6 or later (the Quickshell-based shell). Written against 4.6.1.
+- Omarchy 4.6 or later (the Quickshell-based shell). Written against 4.6.3, tested on 4.6.1, 4.6.2 and
+  4.6.3.
 - Hyprland with its Lua config, as Omarchy ships it (`hyprctl repl`). Written
   against 0.57.
 - `bash`, `awk`, `grep`, `jq`, `diff`, `find`, `ip` and `setpriv`. All are
@@ -581,7 +583,7 @@ From [Omarchy](https://omarchy.org/), which is MIT; its notice is in
 
 - `bar/BarApi.qml`, `bar/WidgetSlot.qml` and `bar/CommandWidget.qml` are
   adapted from Omarchy's bar.
-- The eight companions are Omarchy 4.6.1's own on-screen display,
+- The eight companions are Omarchy 4.6.3's own on-screen display,
   notifications, menu, dock, lock, emoji, reminder and clipboard plugins
   (`shell/plugins/osd`, `notifications`, `menu`, `dock`, `lock`, `emojis`,
   `reminders`, `clipboard`, and `shell/services/AppLibrary.qml` and

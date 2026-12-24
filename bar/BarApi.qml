@@ -4,7 +4,7 @@
 // root (shell/plugins/bar/Bar.qml) that widgets, PopupCard and KeyboardPanel
 // reach for, so the widgets the shell ships can sit on the frame's bar
 // unchanged. One for the whole plugin, shared by every screen's bar, as the
-// built-in bar's root is. Adapted from Omarchy 4.6.1 (MIT: see
+// built-in bar's root is. Adapted from Omarchy 4.6.3 (MIT: see
 // LICENSE.omarchy).
 //
 // It holds no layout engine: no dragging widgets along the bar or the bar to

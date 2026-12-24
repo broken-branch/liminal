@@ -91,10 +91,11 @@ shell_config="$HOME/.config/omarchy/shell.json"
 # Where Liminal keeps what it has already told the user, to say it once.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/liminal"
 # The Omarchy release the companions are copies of.
-made_for="4.6.1"
-# The Omarchy releases Liminal's lock screen is known to work with. On any
-# other, Omarchy's own lock screen stays.
-lock_known=("4.6.1")
+made_for="4.6.3"
+# The Omarchy releases Liminal has been tested on, its lock screen included.
+# On any other, Omarchy's own lock screen stays, and it is said once that the
+# companions were made for a different one.
+lock_known=("4.6.1" "4.6.2" "4.6.3")
 lock_id="$own.lock"
 lock_source="omarchy.lock"
 # The record of the copies Liminal made: one file for each, named by the
@@ -106,6 +107,9 @@ copies="$state/copies"
 # file of that name without the line is someone else's and is left alone.
 hook="$HOME/.config/omarchy/hooks/post-update.d/liminal-update"
 hook_mark="# liminal:update-hook"
+
+# known <version>: one of those releases.
+known() { [[ " ${lock_known[*]} " == *" $1 "* ]]; }
 
 hook_ours() { [[ -f $hook && ! -L $hook ]] && grep -qF -- "$hook_mark" "$hook" 2>/dev/null; }
 
@@ -394,7 +398,7 @@ lock_passed_over() {
 
 enter() {
   local code="${1:-$plugin}" want="${2:-on}" auto="${3:-off}" lock="${4:-}"
-  local src id name dest sum have changed=0 updated=0 list source other try missing
+  local src id name dest sum have changed=0 list source other try missing
   local running lock_use=0 lock_wait=0 lock_why="" lock_tried=0 says
   local -A outcome=()
   code="${code%/}"
@@ -420,7 +424,7 @@ enter() {
     [[ ",$want," == *",lock,"* ]] && lock="on"
   fi
   if [[ $lock == "on" ]]; then
-    if [[ " ${lock_known[*]} " == *" $running "* ]]; then
+    if known "$running"; then
       lock_use=1
     else
       lock_why="version"
@@ -469,7 +473,7 @@ enter() {
     elif [[ -n $sum ]] && put "$src" "$id" "$sum"; then
       outcome[$name]="current"
       changed=1
-      (( have )) && updated=1
+      (( have )) && { mkdir -p -- "$state" && printf '%s\n' "$PPID" >"$state/updated"; } 2>/dev/null
     else
       outcome[$name]="failed"
       echo "liminal: $dest could not be copied from $src; what was there is as it was" >&2
@@ -581,7 +585,7 @@ enter() {
         local because rest="Omarchy's own lock screen is in use."
         switched_off "$lock_source" && rest="Omarchy's own lock screen is switched off."
         case "$lock_why" in
-          version) because="It is known to work with Omarchy ${lock_known[*]}, not ${running:-this one}." ;;
+          version) because="It has not been tested on ${running:+Omarchy }${running:-this Omarchy}." ;;
           kept) because="Its folder was changed or is not Liminal's copy." ;;
           failed) because="Its files could not be copied." ;;
           *) because="It could not be switched on." ;;
@@ -597,8 +601,13 @@ enter() {
   # A shell that is running keeps the code it has loaded from a folder, and
   # will not load a file added to that folder since. A companion replaced by
   # a newer one is only whole after the shell restarts.
-  if (( updated )); then
-    tell "Liminal" "Liminal was updated. To finish, run: omarchy restart shell"
+  # Noted when it is copied rather than kept in this run: an update has the
+  # shell load the frame twice, which ends the first run before it gets here.
+  # The note is the shell's process id, so that one that has restarted since
+  # is not asked to.
+  if [[ -f $state/updated ]]; then
+    [[ $(<"$state/updated") == "$PPID" ]] && tell "Liminal" "Liminal was updated. To finish, run: omarchy restart shell"
+    rm -f -- "$state/updated" 2>/dev/null
   fi
 
   # Said once: what becoming the bar changed, and the way back.
@@ -610,9 +619,9 @@ enter() {
     fi
   fi
 
-  # Said once for each Omarchy release other than the one the companions are
-  # copies of: they stand in for Omarchy's own, which may have moved on.
-  if [[ $want != "off" && $running =~ ^[0-9]+(\.[0-9]+)+$ && $running != "$made_for" ]] && ! said omarchy "$running"; then
+  # Said once for each Omarchy release Liminal has not been tested on: the
+  # companions stand in for Omarchy's own, which may have moved on.
+  if [[ $want != "off" && $running =~ ^[0-9]+(\.[0-9]+)+$ ]] && ! known "$running" && ! said omarchy "$running"; then
     tell "Liminal was made for Omarchy $made_for" "This is Omarchy $running. If the menu, dock or a picker misbehaves: omarchy bar reset"
   fi
 }

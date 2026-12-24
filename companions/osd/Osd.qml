@@ -1,4 +1,4 @@
-// Omarchy's on-screen display (shell/plugins/osd/Osd.qml, Omarchy 4.6.1, MIT:
+// Omarchy's on-screen display (shell/plugins/osd/Osd.qml, Omarchy 4.6.3, MIT:
 // see LICENSE.omarchy), changed in one way: every OSD is first offered to the
 // frame (Liminal), which draws it sliding out of its right edge. Where
 // the frame does not take it (it is not the bar, or a fullscreen window has
@@ -86,8 +86,11 @@ Item {
     return OsdModel.iconFor(name, percent)
   }
 
-  function show(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration) {
-    var next = OsdModel.stateForShow(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration, Commons.I18n.formatNumber)
+  function show(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration, audioSink) {
+    // Liminal: Omarchy 4.6.1 has no PulseAudio to ask which port is in use.
+    var audio = typeof PulseAudio === "undefined" ? null : PulseAudio
+    var port = !audio ? undefined : (audioSink ? audio.ports[audioSink] : audio.defaultPort)
+    var next = OsdModel.stateForShow(iconName, rawMessage, rawValue, rawMax, rawProgressText, rawDuration, Commons.I18n.formatNumber, port)
     // Update before opening so a fresh OSD starts at its new value; only
     // subsequent updates while it remains open animate the progress bar.
     iconKey = next.iconKey
@@ -106,8 +109,11 @@ Item {
   function open(payloadJson) {
     try {
       var p = JSON.parse(payloadJson || "{}")
-      show(p.icon || "", p.message || "", p.value === undefined ? "" : String(p.value), p.max === undefined ? "100" : String(p.max), p.progressText || "", p.duration === undefined ? "1200" : String(p.duration))
-    } catch (e) {}
+      show(p.icon || "", p.message || "", p.value === undefined ? "" : String(p.value), p.max === undefined ? "100" : String(p.max), p.progressText || "", p.duration === undefined ? "1200" : String(p.duration), p.audioSink)
+      return true
+    } catch (e) {
+      return false
+    }
   }
 
   function close() {
@@ -155,8 +161,7 @@ Item {
   ShellIpc {
     target: "osd"
     function show(payloadJson: string): string {
-      root.open(payloadJson)
-      return "ok"
+      return root.open(payloadJson) ? "ok" : "invalid payload: " + payloadJson
     }
     function close(): string { root.close(); return "ok" }
     function state(): string { return root.opened ? "open" : "closed" }
