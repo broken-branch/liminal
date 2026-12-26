@@ -3,7 +3,7 @@
   "id": "io.github.broken-branch.liminal.dock",
   "name": "Liminal Dock",
   "version": "0.12.2",
-  "author": "Michael Klund",
+  "author": "broken-branch",
   "license": "GPL-3.0-only",
   "description": "Omarchy's dock, on a panel that grows out of the edge of Liminal's frame and hides back into it. Omarchy's own look wherever the frame is not showing.",
   "kinds": [
