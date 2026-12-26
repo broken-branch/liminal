@@ -552,7 +552,7 @@ click it; the rest of the time it only reads which network links are up.
 
 ## Credits and license
 
-Copyright (C) 2026 Michael Klund. GPL-3.0-only: see [LICENSE](LICENSE).
+Copyright (C) 2026 broken-branch. GPL-3.0-only: see [LICENSE](LICENSE).
 
 The frame is [Caelestia's](https://github.com/caelestia-dots/shell) screen
 frame, bar and liquid popouts, rebuilt for the Omarchy shell. caelestia-shell
