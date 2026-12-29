@@ -172,10 +172,17 @@ password:
 What a release needs before it goes in `lock_known` in `bundle/sync.sh` is
 the first three of these.
 
-The preview was recorded with this build on Rainy Glass, Tokyo Night and
-Rose Pine. Password prompts, tooltips, and the Catppuccin Latte and Flexoki
-Light themes were looked at with an earlier build of the same frame,
-companions and color code.
+The moving preview, `preview.gif`, was recorded on 29 December 2026 with
+0.12.2 on Omarchy 4.6.3, on a laptop's own desktop rather than in a test
+session, with the Stormlight theme and its moving background. It is 280 frames
+at 15 a second, four rounds of the background's 4.667 second loop, so the
+clouds end where they began. The display was at scale 3, a 1280x800 desktop,
+to keep the text readable at the GIF's size. A script moved the pointer, and
+the two terminals show a made-up project.
+
+Rainy Glass, Tokyo Night and Rose Pine, password prompts, tooltips, and the
+Catppuccin Latte and Flexoki Light themes were looked at with an earlier build
+of the same frame, companions and color code.
 
 Not yet checked in a test session, because each needs the real machine:
 

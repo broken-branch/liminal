@@ -37,14 +37,15 @@ One install, and all of it comes together:
   while the frame is up, so the frame is the only edge on the screen. Floating
   windows keep their border, since it is all that sets them apart.
 
-![A hover popout, a panel, a notification, the on-screen display, the menu, two windows flush to the frame, then light glass, dark glass and two custom colors, then Tokyo Night and Rose Pine](preview.gif)
+![Liminal's frame on Stormlight, its storm clouds drifting behind it: a hover popout, the audio panel, a notification, the volume display, the menu, two windows flush to the frame, then the calendar in light glass, dark glass and two custom colors](preview.gif)
 
 The lock screen in the first picture is the optional one: a new install
 keeps Omarchy's own lock screen until Lock Screen is switched on.
 
-Liminal works with any theme. The preview shows it on
-[Rainy Glass](https://github.com/broken-branch/omarchy-rainy-glass-theme),
-then on Omarchy's Tokyo Night and Rose Pine.
+Liminal works with any theme. The moving preview shows it on
+[Stormlight](https://github.com/broken-branch/omarchy-stormlight-theme), a
+theme with a moving background: the clouds are the theme's, the frame is
+Liminal's.
 
 ## Install
 
@@ -608,9 +609,9 @@ the figure on the hill painted out. If you made it and want it credited
 differently or taken out, open an issue.
 
 The other three are shown with credit to their makers, under the terms
-above, and remain their makers' work. The moving preview also shows the
-backgrounds that come with Omarchy's Tokyo Night and Rose Pine. None of these
-is part of this repository or covered by its license.
+above, and remain their makers' work. The moving preview shows only
+Stormlight Over Fields. None of these is part of this repository or covered
+by its license.
 
 The styles (`style/`), the frame's own widgets (`bar/VpnButton.qml`,
 `CameraIndicator.qml`, `BatteryLabel.qml`), `overlays/Overlays.qml`, `bundle/`,
